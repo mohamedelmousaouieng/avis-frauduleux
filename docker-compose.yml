@@ -1,0 +1,179 @@
+# Sept services, les mêmes noms que dans docs/architecture.svg.
+x-application: &application
+  image: avis-app:1.0
+  build:
+    context: .
+    args:
+      UID: ${UID:-1000}
+  init: true
+  restart: unless-stopped
+  volumes:
+    - .:/app
+    - etat:/etat            # checkpoints Spark et étiquettes récentes versionnées
+    - stockage:/stockage    # stockage DVC, hors du dépôt Git
+
+x-environnement: &environnement
+  KAFKA_SERVEUR: kafka:9092
+  MYSQL_HOTE: mysql
+  MLFLOW_TRACKING_URI: http://mlflow:5000
+  MDP_FLUX: ${MDP_FLUX:?lancer make .env}
+
+services:
+  kafka:
+    image: apache/kafka:4.4.0
+    restart: unless-stopped
+    ports: ["127.0.0.1:${PORT_KAFKA:-9094}:9094"]
+    environment:
+      KAFKA_NODE_ID: 1
+      KAFKA_PROCESS_ROLES: broker,controller
+      KAFKA_CONTROLLER_QUORUM_VOTERS: 1@localhost:9093
+      KAFKA_LISTENERS: INTERNE://:9092,CONTROLLER://:9093,HOTE://:9094
+      KAFKA_ADVERTISED_LISTENERS: INTERNE://kafka:9092,HOTE://localhost:${PORT_KAFKA:-9094}
+      KAFKA_LISTENER_SECURITY_PROTOCOL_MAP: INTERNE:PLAINTEXT,CONTROLLER:PLAINTEXT,HOTE:PLAINTEXT
+      KAFKA_CONTROLLER_LISTENER_NAMES: CONTROLLER
+      KAFKA_INTER_BROKER_LISTENER_NAME: INTERNE
+      KAFKA_OFFSETS_TOPIC_REPLICATION_FACTOR: 1
+      KAFKA_TRANSACTION_STATE_LOG_REPLICATION_FACTOR: 1
+      KAFKA_TRANSACTION_STATE_LOG_MIN_ISR: 1
+      KAFKA_AUTO_CREATE_TOPICS_ENABLE: "false"
+      KAFKA_LOG_DIRS: /var/lib/kafka/data
+      KAFKA_HEAP_OPTS: -Xms256m -Xmx512m
+    volumes: ["kafka:/var/lib/kafka/data"]
+    mem_limit: 1g
+    healthcheck:
+      # Crée le topic s'il manque : le flux trouve toujours ses 3 partitions.
+      test: ["CMD-SHELL", "/opt/kafka/bin/kafka-topics.sh --bootstrap-server localhost:9092 --create --if-not-exists --topic avis.bruts --partitions 3 --replication-factor 1"]
+      interval: 10s
+      timeout: 20s
+      retries: 12
+      start_period: 15s
+
+  mysql:
+    image: mysql:8.4
+    restart: unless-stopped
+    command: --default-time-zone=+00:00 --innodb-buffer-pool-size=192M --performance-schema=OFF --skip-log-bin --max-connections=80
+    ports: ["127.0.0.1:${PORT_MYSQL:-3307}:3306"]
+    environment:
+      MYSQL_ROOT_PASSWORD: ${MYSQL_ROOT_PASSWORD:?lancer make .env}
+      MYSQL_DATABASE: avis
+      MDP_FLUX: ${MDP_FLUX}
+      MDP_GENERATEUR: ${MDP_GENERATEUR}
+      MDP_MODERATEUR: ${MDP_MODERATEUR}
+      MDP_LECTEUR: ${MDP_LECTEUR}
+      MDP_MLFLOW: ${MDP_MLFLOW}
+    volumes:
+      - mysql:/var/lib/mysql
+      - ./sql/schema.sql:/docker-entrypoint-initdb.d/1-schema.sql:ro
+      - ./sql/comptes.sh:/docker-entrypoint-initdb.d/2-comptes.sh:ro
+    mem_limit: 700m
+    healthcheck:
+      # 127.0.0.1 et non localhost : le serveur temporaire d'initialisation n'écoute pas en TCP.
+      test: ["CMD-SHELL", "mysql -h127.0.0.1 -ulecteur -p\"$$MDP_LECTEUR\" avis -e 'SELECT 1 FROM promotions LIMIT 1'"]
+      interval: 5s
+      timeout: 5s
+      retries: 40
+
+  mlflow:
+    <<: *application
+    command: >
+      mlflow server --host 0.0.0.0 --port 5000 --workers 1 --allowed-hosts "*"
+      --artifacts-destination /artefacts --serve-artifacts
+    ports: ["127.0.0.1:${PORT_MLFLOW:-5000}:5000"]
+    environment:
+      MLFLOW_BACKEND_STORE_URI: mysql+pymysql://mlflow:${MDP_MLFLOW}@mysql/mlflow
+      MLFLOW_SERVER_ENABLE_JOB_EXECUTION: "false"   # 0,4 Go au lieu de 2
+    volumes: ["artefacts:/artefacts"]
+    mem_limit: 1g
+    depends_on:
+      mysql: {condition: service_healthy}
+    healthcheck:
+      test: ["CMD", "curl", "-fs", "http://localhost:5000/health"]
+      interval: 5s
+      timeout: 5s
+      retries: 40
+
+  spark:
+    <<: *application
+    command: python -m flux.scoring
+    environment:
+      <<: *environnement
+      CLE_HMAC: ${CLE_HMAC:?lancer make .env}
+    mem_limit: 2500m
+    depends_on:
+      kafka: {condition: service_healthy}
+      mysql: {condition: service_healthy}
+      mlflow: {condition: service_healthy}
+
+  airflow:
+    <<: *application
+    command: bash -c "airflow db migrate && exec airflow standalone"
+    ports: ["127.0.0.1:${PORT_AIRFLOW:-8080}:8080"]
+    environment:
+      <<: *environnement
+      MDP_MODERATEUR: ${MDP_MODERATEUR}
+      PERIODE_SURVEILLANCE_MIN: ${PERIODE_SURVEILLANCE_MIN:-5}
+      AIRFLOW__CORE__DAGS_FOLDER: /app/dags
+      AIRFLOW__CORE__LOAD_EXAMPLES: "false"
+      AIRFLOW__CORE__PARALLELISM: 2
+      AIRFLOW__CORE__DAGS_ARE_PAUSED_AT_CREATION: "false"
+      # Démonstration locale, ouverte sur 127.0.0.1 seulement : pas d'écran de connexion.
+      AIRFLOW__CORE__SIMPLE_AUTH_MANAGER_ALL_ADMINS: "true"
+      AIRFLOW__API__WORKERS: 1
+      AIRFLOW__SCHEDULER__SCHEDULER_HEARTBEAT_SEC: 1
+      AIRFLOW__DAG_PROCESSOR__REFRESH_INTERVAL: 60
+    volumes:
+      - .:/app
+      - etat:/etat
+      - stockage:/stockage
+      - airflow:/opt/airflow
+    mem_limit: 3500m
+    depends_on:
+      mysql: {condition: service_healthy}
+      mlflow: {condition: service_healthy}
+    healthcheck:
+      test: ["CMD", "curl", "-fs", "http://localhost:8080/api/v2/monitor/health"]
+      interval: 10s
+      timeout: 5s
+      retries: 40
+
+  # Lancé par « make normal » et « make derive », qui choisissent les arguments.
+  generateur:
+    <<: *application
+    command: python -m flux.generateur ${GENERATEUR_ARGS:---mode normal}
+    restart: "no"
+    environment:
+      <<: *environnement
+      MDP_GENERATEUR: ${MDP_GENERATEUR}
+    mem_limit: 500m
+    depends_on:
+      kafka: {condition: service_healthy}
+      mysql: {condition: service_healthy}
+
+  grafana:
+    image: grafana/grafana:13.4.1
+    restart: unless-stopped
+    ports: ["127.0.0.1:${PORT_GRAFANA:-3000}:3000"]
+    environment:
+      GF_SECURITY_ADMIN_PASSWORD: ${GRAFANA_ADMIN_PASSWORD}
+      GF_AUTH_ANONYMOUS_ENABLED: "true"    # lecture seule, sur 127.0.0.1 seulement
+      GF_DASHBOARDS_DEFAULT_HOME_DASHBOARD_PATH: /etc/tableaux/tableau.json
+      GF_DASHBOARDS_MIN_REFRESH_INTERVAL: 5s
+      GF_ANALYTICS_REPORTING_ENABLED: "false"
+      GF_ANALYTICS_CHECK_FOR_UPDATES: "false"
+      GF_PLUGINS_PREINSTALL_DISABLED: "true"
+      MDP_LECTEUR: ${MDP_LECTEUR}
+    volumes:
+      - ./grafana/source.yml:/etc/grafana/provisioning/datasources/source.yml:ro
+      - ./grafana/fournisseur.yml:/etc/grafana/provisioning/dashboards/fournisseur.yml:ro
+      - ./grafana/tableau.json:/etc/tableaux/tableau.json:ro
+    mem_limit: 400m
+    depends_on:
+      mysql: {condition: service_healthy}
+
+volumes:
+  kafka:
+  mysql:
+  artefacts:
+  etat:
+  stockage:
+  airflow:

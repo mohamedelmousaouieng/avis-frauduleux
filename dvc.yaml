@@ -1,0 +1,15 @@
+stages:
+  preparer:
+    cmd: python -m avis.nettoyage
+    deps: [data/brut, avis/nettoyage.py, avis/config.py]
+    outs: [data/prepare/avis.parquet]
+  valider:
+    cmd: python -m avis.schema data/prepare/avis.parquet > data/validation.txt
+    deps: [data/prepare/avis.parquet, avis/schema.py]
+    outs: [data/validation.txt]
+  echantillon:
+    cmd: python -m scripts.echantillon
+    deps: [data/prepare/avis.parquet, data/validation.txt, scripts/echantillon.py]
+    outs:
+      - tests/echantillon.parquet:
+          cache: false   # gardé dans Git, pour la CI
