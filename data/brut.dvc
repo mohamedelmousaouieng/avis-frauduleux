@@ -1,0 +1,6 @@
+outs:
+- md5: de3fd46d3e9116d9bd20141579307689.dir
+  size: 63299736
+  nfiles: 4
+  hash: md5
+  path: brut

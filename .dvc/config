@@ -1,0 +1,6 @@
+[core]
+    analytics = false
+    autostage = false
+    remote = stockage
+['remote "stockage"']
+    url = /stockage/dvc

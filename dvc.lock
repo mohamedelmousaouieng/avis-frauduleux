@@ -1,0 +1,59 @@
+schema: '2.0'
+stages:
+  preparer:
+    cmd: python -m avis.nettoyage
+    deps:
+    - path: avis/config.py
+      hash: md5
+      md5: 08a448de6b3a849e8ba851779d471795
+      size: 944
+    - path: avis/nettoyage.py
+      hash: md5
+      md5: 535950e00b200f3a62bcd3fcde42f8ae
+      size: 3968
+    - path: data/brut
+      hash: md5
+      md5: de3fd46d3e9116d9bd20141579307689.dir
+      size: 63299736
+      nfiles: 4
+    outs:
+    - path: data/prepare/avis.parquet
+      hash: md5
+      md5: fa6d0653fa143aa70e5bbd626878b24a
+      size: 9638236
+  valider:
+    cmd: python -m avis.schema data/prepare/avis.parquet > data/validation.txt
+    deps:
+    - path: avis/schema.py
+      hash: md5
+      md5: 20fecaf0b0dcd214096b9747d53d4cb4
+      size: 1553
+    - path: data/prepare/avis.parquet
+      hash: md5
+      md5: fa6d0653fa143aa70e5bbd626878b24a
+      size: 9638236
+    outs:
+    - path: data/validation.txt
+      hash: md5
+      md5: bd1ef2ef57dd65ace74126e5ca5fd967
+      size: 52
+  echantillon:
+    cmd: python -m scripts.echantillon
+    deps:
+    - path: data/prepare/avis.parquet
+      hash: md5
+      md5: fa6d0653fa143aa70e5bbd626878b24a
+      size: 9638236
+    - path: data/validation.txt
+      hash: md5
+      md5: bd1ef2ef57dd65ace74126e5ca5fd967
+      size: 52
+    - path: scripts/echantillon.py
+      hash: md5
+      md5: 99a2049757cf778cbe72feab9a52f7c6
+      size: 416
+    outs:
+    - path: tests/echantillon.parquet
+      hash: md5
+      md5: 9090caaa35df672c10f66fedc97feb94
+      size: 654778
