@@ -1,0 +1,21 @@
+{
+  "mesure_le": "2026-12-26T12:46:48Z",
+  "essais": 20,
+  "duree_min": 9.902772259712219,
+  "f1_cv_recette": 0.8903547992702947,
+  "ecart_type_recette": 0.01254522188992083,
+  "f1_cv_meilleur": 0.8985102598710061,
+  "meilleur": {
+    "C": 28.698886603342697,
+    "n_max": 3,
+    "min_df": 3,
+    "min_df_car": 7
+  },
+  "recette_gardee": true,
+  "retenus": {
+    "C": 10.0,
+    "n_max": 3,
+    "min_df": 2,
+    "min_df_car": 5
+  }
+}

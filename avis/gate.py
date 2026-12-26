@@ -77,10 +77,12 @@ if __name__ == "__main__":
     if "--ci" not in sys.argv:
         juger()
     else:
+        from avis.registre import ecrire_resultat
         from avis.schema import valider
 
         mesure = juger_echantillon(valider(pd.read_parquet(ECHANTILLON)))
         print(f"F1 {mesure['f1']:.3f} (minimum {GATE_F1_CI}), fausses alertes {mesure['fausses_alertes']:.3f}")
+        ecrire_resultat("ci", {"avis": 3000, "minimum": GATE_F1_CI, **mesure})
         if mesure["f1"] < GATE_F1_CI:
             sys.exit("quality gate : refusé")
         print("quality gate : accepté")

@@ -1,0 +1,92 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1100 636" font-family="system-ui, 'Liberation Sans', Arial, sans-serif" role="img" aria-label="Architecture du projet">
+<!-- data-service : nom exact du service Compose, comparé par make verifier -->
+<defs><marker id="b" markerWidth="9" markerHeight="8" refX="7" refY="4" orient="auto" markerUnits="userSpaceOnUse"><path d="M0,0 L9,4 L0,8 z" fill="#257de0"/></marker>
+<marker id="n" markerWidth="9" markerHeight="8" refX="7" refY="4" orient="auto" markerUnits="userSpaceOnUse"><path d="M0,0 L9,4 L0,8 z" fill="#191919"/></marker></defs>
+<rect width="1100" height="636" fill="#ffffff"/>
+<text x="20" y="24" font-size="13" fill="#666666">En bleu, le trajet d'un avis en temps réel. En noir, la boucle qui surveille et remplace le modèle. En gras et en minuscules, les services Docker Compose.</text>
+<g data-service="generateur">
+<rect x="20" y="40" width="160" height="100" rx="8" fill="#ffffff" stroke="#257de0" stroke-width="1.5"/>
+<text x="100.0" y="64" text-anchor="middle" font-size="16" font-weight="700" fill="#191919">generateur</text>
+<text x="100.0" y="84" text-anchor="middle" font-size="12.5" fill="#666666">graine fixe, modes</text>
+<text x="100.0" y="101" text-anchor="middle" font-size="12.5" fill="#666666">normal et dérive</text>
+</g>
+<g data-service="kafka">
+<rect x="230" y="40" width="160" height="100" rx="8" fill="#ffffff" stroke="#257de0" stroke-width="1.5"/>
+<text x="310.0" y="64" text-anchor="middle" font-size="16" font-weight="700" fill="#191919">kafka</text>
+<text x="310.0" y="84" text-anchor="middle" font-size="12.5" fill="#666666">topic avis.bruts,</text>
+<text x="310.0" y="101" text-anchor="middle" font-size="12.5" fill="#666666">3 partitions, KRaft</text>
+</g>
+<g data-service="spark">
+<rect x="440" y="40" width="200" height="100" rx="8" fill="#ffffff" stroke="#257de0" stroke-width="1.5"/>
+<text x="540.0" y="64" text-anchor="middle" font-size="16" font-weight="700" fill="#191919">spark</text>
+<text x="540.0" y="84" text-anchor="middle" font-size="12.5" fill="#666666">valide, pseudonymise,</text>
+<text x="540.0" y="101" text-anchor="middle" font-size="12.5" fill="#666666">score, décide ; rafales</text>
+<text x="540.0" y="118" text-anchor="middle" font-size="12.5" fill="#666666">par IP</text>
+</g>
+<g data-service="mysql">
+<rect x="700" y="40" width="170" height="100" rx="8" fill="#ffffff" stroke="#257de0" stroke-width="1.5"/>
+<text x="785.0" y="64" text-anchor="middle" font-size="16" font-weight="700" fill="#191919">mysql</text>
+<text x="785.0" y="84" text-anchor="middle" font-size="12.5" fill="#666666">prédictions, étiquettes,</text>
+<text x="785.0" y="101" text-anchor="middle" font-size="12.5" fill="#666666">dérive, promotions</text>
+</g>
+<g data-service="grafana">
+<rect x="930" y="40" width="150" height="100" rx="8" fill="#ffffff" stroke="#257de0" stroke-width="1.5"/>
+<text x="1005.0" y="64" text-anchor="middle" font-size="16" font-weight="700" fill="#191919">grafana</text>
+<text x="1005.0" y="84" text-anchor="middle" font-size="12.5" fill="#666666">8 panneaux,</text>
+<text x="1005.0" y="101" text-anchor="middle" font-size="12.5" fill="#666666">rafraîchis en 5 s</text>
+</g>
+<path d="M180,90 H227" fill="none" stroke="#257de0" stroke-width="2" marker-end="url(#b)"/>
+<path d="M390,90 H437" fill="none" stroke="#257de0" stroke-width="2" marker-end="url(#b)"/>
+<path d="M640,90 H697" fill="none" stroke="#257de0" stroke-width="2" marker-end="url(#b)"/>
+<path d="M930,90 H873" fill="none" stroke="#257de0" stroke-width="2" marker-end="url(#b)"/>
+<g data-service="mlflow">
+<rect x="440" y="210" width="200" height="84" rx="8" fill="#ffffff" stroke="#191919" stroke-width="1.5"/>
+<text x="540.0" y="234" text-anchor="middle" font-size="16" font-weight="700" fill="#191919">mlflow</text>
+<text x="540.0" y="254" text-anchor="middle" font-size="12.5" fill="#666666">versions, métriques,</text>
+<text x="540.0" y="271" text-anchor="middle" font-size="12.5" fill="#666666">alias @production</text>
+</g>
+<path d="M540,210 V143" fill="none" stroke="#191919" stroke-width="2" marker-end="url(#n)"/>
+<text x="550" y="180" text-anchor="start" font-size="12" fill="#191919">alias relu à chaque lot</text>
+<g data-service="airflow">
+<rect x="20" y="350" width="1060" height="170" rx="10" fill="#f6f6f6" stroke="#191919" stroke-width="1.5"/>
+<text x="40" y="376" font-size="16" font-weight="700" fill="#191919">airflow</text><text x="106" y="376" font-size="12.5" fill="#666666">orchestre la boucle, sans un clic</text></g>
+<g>
+<rect x="860" y="400" width="195" height="96" rx="8" fill="#ffffff" stroke="#191919" stroke-width="1.5"/>
+<text x="957.5" y="424" text-anchor="middle" font-size="16" font-weight="700" fill="#191919">Modérateur simulé</text>
+<text x="957.5" y="444" text-anchor="middle" font-size="12.5" fill="#666666">signalés + 10 % au hasard,</text>
+<text x="957.5" y="461" text-anchor="middle" font-size="12.5" fill="#666666">puis 100 % après l'alerte</text>
+</g>
+<g>
+<rect x="600" y="400" width="195" height="96" rx="8" fill="#ffffff" stroke="#191919" stroke-width="1.5"/>
+<text x="697.5" y="424" text-anchor="middle" font-size="16" font-weight="700" fill="#191919">Evidently</text>
+<text x="697.5" y="444" text-anchor="middle" font-size="12.5" fill="#666666">dérive sur les 1 000</text>
+<text x="697.5" y="461" text-anchor="middle" font-size="12.5" fill="#666666">derniers avis</text>
+</g>
+<g>
+<rect x="330" y="400" width="205" height="96" rx="8" fill="#ffffff" stroke="#191919" stroke-width="1.5"/>
+<text x="432.5" y="424" text-anchor="middle" font-size="16" font-weight="700" fill="#191919">Réentraînement</text>
+<text x="432.5" y="444" text-anchor="middle" font-size="12.5" fill="#666666">étiquettes récentes,</text>
+<text x="432.5" y="461" text-anchor="middle" font-size="12.5" fill="#666666">Pandera, DVC</text>
+</g>
+<g>
+<rect x="45" y="400" width="220" height="96" rx="8" fill="#ffffff" stroke="#191919" stroke-width="1.5"/>
+<text x="155.0" y="424" text-anchor="middle" font-size="16" font-weight="700" fill="#191919">Quality gate</text>
+<text x="155.0" y="444" text-anchor="middle" font-size="12.5" fill="#666666">F1, fausses alertes, F1 récent :</text>
+<text x="155.0" y="461" text-anchor="middle" font-size="12.5" fill="#666666">promu ou refusé</text>
+</g>
+<path d="M860,448 H798" fill="none" stroke="#191919" stroke-width="2" marker-end="url(#n)"/>
+<path d="M600,448 H538" fill="none" stroke="#191919" stroke-width="2" marker-end="url(#n)"/>
+<text x="569" y="440" text-anchor="middle" font-size="12" fill="#191919">alerte</text>
+<path d="M330,448 H268" fill="none" stroke="#191919" stroke-width="2" marker-end="url(#n)"/>
+<path d="M155,400 V252 H437" fill="none" stroke="#191919" stroke-width="2" marker-end="url(#n)"/>
+<text x="165" y="244" text-anchor="start" font-size="12" fill="#191919">modèle promu</text>
+<path d="M785,140 V340 H697 V397" fill="none" stroke="#191919" stroke-width="2" marker-end="url(#n)"/>
+<text x="795" y="300" text-anchor="start" font-size="12" fill="#191919">avis notés</text>
+<path d="M957,400 V330 H830 V143" fill="none" stroke="#191919" stroke-width="2" marker-end="url(#n)"/>
+<text x="962" y="322" text-anchor="start" font-size="12" fill="#191919">étiquettes</text>
+<g>
+<rect x="20" y="560" width="1060" height="56" rx="8" fill="#ffffff" stroke="#666666" stroke-width="1.5" stroke-dasharray="5 4"/>
+<text x="550.0" y="584" text-anchor="middle" font-size="16" font-weight="700" fill="#191919">GitHub Actions</text>
+<text x="550.0" y="604" text-anchor="middle" font-size="12.5" fill="#666666">à chaque push : style, données (Pandera), tests, import des DAG et quality gate sur 3 000 avis</text>
+</g>
+</svg>

@@ -37,6 +37,7 @@ CREATE TABLE lots (
   fin            DATETIME(6) NOT NULL,           -- après le dernier COMMIT du lot
   avis           INT         NOT NULL,
   version_modele INT         NOT NULL,
+  demarrage      DATETIME(6) NOT NULL,           -- lancement du job : le même avant et après une promotion
   INDEX (fin)
 );
 
