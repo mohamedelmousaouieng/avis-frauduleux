@@ -86,6 +86,8 @@ def surveiller():
     service = registre.version_en_service()
     if service is None:
         return print("aucun modèle en service")
+    if deja_demande():  # la mesure serait dépassée dans la minute et ralentirait l'entraînement
+        return print("réentraînement en cours : mesure suivante après le verdict")
     # Seuls les avis notés par la version en service sont comparables à sa référence.
     fenetre = pd.DataFrame(lire(
         """SELECT event_time, texte, rating, score FROM predictions WHERE version_modele = %s
@@ -96,7 +98,7 @@ def surveiller():
     distance, part = comparer(actuel, registre.lire_reference(service.version))
     alerte = depasse(distance, part) and not en_pause()
     etape = campagne()
-    pret = bool(etape) and etape["recues"] >= etape["objectif"] and not deja_demande()
+    pret = bool(etape) and etape["recues"] >= etape["objectif"]
     ecrire("derive", [{
         "mesure_le": maintenant(), "version_modele": int(service.version),
         "debut_fenetre": fenetre["event_time"].min().to_pydatetime(),

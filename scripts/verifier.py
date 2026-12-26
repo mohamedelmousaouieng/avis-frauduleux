@@ -143,7 +143,7 @@ def flux_panne():
 
 def airflow_boucles():
     base = f"http://localhost:{port('AIRFLOW')}"
-    jeton = http(f"{base}/auth/token", {})["access_token"]
+    jeton = http(f"{base}/auth/token")["access_token"]
     entete = {"Authorization": f"Bearer {jeton}"}
     runs = http(f"{base}/api/v2/dags/reentrainement/dagRuns?limit=100", entetes=entete)["dag_runs"]
     boucles = []

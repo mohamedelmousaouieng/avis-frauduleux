@@ -1,2 +1,6 @@
 # État
-Phase 1 en cours. Phase 0 faite : Docker 29.1.3, GitHub connecté, 6 Go de mémoire disponibles, port 3306 pris (MySQL sur 3307).
+
+- Phases 0 à 4 : faites. Boucle complète observée (alerte, v2, v3) sans intervention.
+- Phase 5 : tableau de bord écrit, à contrôler par `make verifier`.
+- Phase 6 : en cours (dépôt GitHub, run rouge puis vert).
+- Restent : clone neuf, mesures finales, rapport, README, `COMPRENDRE.md`, bonus.

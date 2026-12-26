@@ -1,8 +1,6 @@
 """M1, M4 et M6 : le modèle, ses seuils conformes et l'explication de ses scores."""
 import re
-from array import array
-from collections import Counter, defaultdict
-from itertools import repeat
+from itertools import chain, repeat
 
 import numpy as np
 import pandas as pd
@@ -19,104 +17,82 @@ class Vectoriseur(TfidfVectorizer):
     """TfidfVectorizer plus rapide, au résultat identique (vérifié par tests/test_modele.py).
 
     scikit-learn compte les n-grammes un par un, en Python : c'était 75 % du temps de scoring.
-    - Mots : le découpage et le comptage passent par `zip` et `Counter`, écrits en C.
-    - Caractères : chaque n-gramme (4 lettres au plus, 16 bits par lettre) devient un entier de 64 bits,
-      et NumPy trie et recherche ces entiers en bloc.
+    Ici, chaque unité (lettre ou mot) reçoit un numéro, et un n-gramme devient un seul entier de 63 bits :
+    numéro 1 + numéro 2 décalé + ... NumPy trie, compte et recherche ensuite ces entiers en bloc.
     """
 
-    def _word_ngrams(self, mots, stop_words=None):
-        n_min, n_max = self.ngram_range
-        tous = []
-        for n in range(n_min, n_max + 1):
-            tous.extend(mots if n == 1 else map(" ".join, zip(*(mots[i:] for i in range(n)))))
-        return tous
-
     def _count_vocab(self, textes, fixed_vocab):
-        if not fixed_vocab:
-            self.table = None
-        compter = self._compter_caracteres if self.analyzer == "char" else self._compter_mots
-        lignes, colonnes, valeurs, vocabulaire, nombre = compter(textes, fixed_vocab)
-        X = sparse.coo_matrix((valeurs, (lignes, colonnes)), shape=(nombre, len(vocabulaire)), dtype=self.dtype).tocsr()
+        lettres = self.analyzer == "char"
+        n_min, n_max = self.ngram_range
+        bits, liant = 63 // n_max, "" if lettres else " "
+        preparer, decouper = self.build_preprocessor(), self.build_tokenizer()
+        textes = [preparer(self.decode(texte)) for texte in textes]
+        documents = [self._white_spaces.sub(" ", t) for t in textes] if lettres else [decouper(t) for t in textes]
+        unites = "".join(documents) if lettres else list(chain.from_iterable(documents))
+
+        if fixed_vocab:
+            numeros, cles_connues, colonnes_connues = self._table(bits, lettres)
+        else:
+            self.table, vocabulaire = None, {}
+            numeros = {unite: i for i, unite in enumerate(dict.fromkeys(unites), start=1)}
+            if len(numeros) >= 2**bits - 1:
+                raise ValueError(f"{len(numeros)} unités distinctes : trop pour {bits} bits")
+        inconnue = 2**bits - 1
+        codes = np.fromiter(map(numeros.get, unites, repeat(inconnue)), dtype=np.int64, count=len(unites))
+        tailles = np.fromiter(map(len, documents), dtype=np.int64, count=len(documents))
+        document = np.repeat(np.arange(len(documents), dtype=np.int32), tailles)
+        reste = np.repeat(np.cumsum(tailles), tailles) - np.arange(len(codes))  # unités jusqu'à la fin du texte
+
+        lignes, colonnes = [], []
+        for n in range(n_min, n_max + 1):
+            debuts = np.flatnonzero(reste >= n)
+            cles, inverse, effectifs = np.unique(assembler(codes, debuts, n, bits), return_inverse=True, return_counts=True)
+            colonne = np.full(len(cles), -1, dtype=np.int32)  # -1 : n-gramme ignoré
+            if fixed_vocab:
+                place = np.minimum(np.searchsorted(cles_connues, cles), len(cles_connues) - 1)
+                trouves = cles_connues[place] == cles
+                colonne[trouves] = colonnes_connues[place[trouves]]
+            else:
+                # Vu moins de min_df fois en tout : scikit-learn l'écarterait de toute façon.
+                gardes, premier = np.flatnonzero(effectifs >= self.min_df), len(vocabulaire)
+                colonne[gardes] = np.arange(premier, premier + len(gardes))
+                exemple = np.empty(len(cles), dtype=np.int64)
+                exemple[inverse] = debuts  # une position où relire chaque n-gramme en toutes lettres
+                vocabulaire.update((liant.join(unites[i: i + n]), premier + rang)
+                                   for rang, i in enumerate(exemple[gardes].tolist()))
+            colonne = colonne[inverse]
+            lignes.append(document[debuts][colonne >= 0])
+            colonnes.append(colonne[colonne >= 0])
+        if fixed_vocab:
+            vocabulaire = self.vocabulary_
+        lignes, colonnes = np.concatenate(lignes), np.concatenate(colonnes)
+        # La conversion en CSR additionne les répétitions d'un n-gramme dans un même texte.
+        X = sparse.coo_matrix((np.ones(len(lignes), self.dtype), (lignes, colonnes)),
+                              shape=(len(documents), len(vocabulaire))).tocsr()
         X.sort_indices()
         return vocabulaire, X
 
-    def _compter_mots(self, textes, fixed_vocab):
-        analyser = self.build_analyzer()
-        vocabulaire = self.vocabulary_ if fixed_vocab else defaultdict()
-        if not fixed_vocab:
-            vocabulaire.default_factory = vocabulaire.__len__  # chaque mot nouveau reçoit le numéro suivant
-        colonnes, valeurs, tailles = array("i"), array("i"), []
-        for texte in textes:
-            comptes = Counter(analyser(texte))
-            if fixed_vocab:
-                colonnes.extend(map(vocabulaire.get, comptes, repeat(-1)))  # -1 : expression inconnue
-            else:
-                colonnes.extend(map(vocabulaire.__getitem__, comptes))
-            valeurs.extend(comptes.values())
-            tailles.append(len(comptes))
-        lignes = np.repeat(np.arange(len(tailles), dtype=np.int32), tailles)
-        colonnes, valeurs = np.array(colonnes, dtype=np.int32), np.array(valeurs, dtype=np.int32)
-        connus = colonnes >= 0
-        return lignes[connus], colonnes[connus], valeurs[connus], dict(vocabulaire), len(tailles)
-
-    def _compter_caracteres(self, textes, fixed_vocab):
-        preparer = self.build_preprocessor()
-        textes = [self._white_spaces.sub(" ", preparer(self.decode(texte))) for texte in textes]
-        tailles = np.fromiter(map(len, textes), dtype=np.int64, count=len(textes))
-        lettres = np.frombuffer("".join(textes).encode("utf-32-le"), dtype="<u4")
-        document = np.repeat(np.arange(len(textes), dtype=np.int32), tailles)
-        reste = np.repeat(np.cumsum(tailles), tailles) - np.arange(len(lettres))  # lettres jusqu'à la fin du texte
-        if fixed_vocab:
-            alphabet, cles_connues, numeros = self._table_des_cles()
-        else:
-            alphabet, vocabulaire = np.unique(lettres), {}
-        codes = coder(lettres, alphabet)
-
-        lignes, colonnes = [], []
-        for n in range(self.ngram_range[0], self.ngram_range[1] + 1):
-            debuts = np.flatnonzero(reste >= n)
-            cles = sum((codes[debuts + k] << np.uint64(16 * k) for k in range(1, n)), codes[debuts])
-            uniques, inverse = np.unique(cles, return_inverse=True)
-            if fixed_vocab:
-                place = np.minimum(np.searchsorted(cles_connues, uniques), len(cles_connues) - 1)
-                colonne = np.where(cles_connues[place] == uniques, numeros[place], -1)[inverse]
-                connus = colonne >= 0
-                lignes.append(document[debuts][connus])
-                colonnes.append(colonne[connus])
-            else:
-                exemple = np.empty(len(uniques), dtype=np.int64)
-                exemple[inverse] = debuts  # une position où lire chaque n-gramme en toutes lettres
-                grammes = lettres[exemple[:, None] + np.arange(n)].astype("<u4").view(f"<U{n}").ravel().tolist()
-                lignes.append(document[debuts])
-                colonnes.append((inverse + len(vocabulaire)).astype(np.int32))
-                vocabulaire.update(zip(grammes, range(len(vocabulaire), len(vocabulaire) + len(grammes))))
-        lignes, colonnes = np.concatenate(lignes), np.concatenate(colonnes)
-        # Les répétitions d'un n-gramme dans un texte sont additionnées par la conversion en CSR.
-        return lignes, colonnes, np.ones(len(lignes), self.dtype), self.vocabulary_ if fixed_vocab else vocabulaire, len(textes)
-
-    def _table_des_cles(self):
+    def _table(self, bits, lettres):
         """Le vocabulaire appris sous forme d'entiers triés, calculé une fois par modèle."""
         if getattr(self, "table", None) is None:
-            alphabet = np.unique(np.frombuffer("".join(self.vocabulary_).encode("utf-32-le"), dtype="<u4"))
-            cles, numeros = [], []
-            for n in range(self.ngram_range[0], self.ngram_range[1] + 1):
-                grammes = [g for g in self.vocabulary_ if len(g) == n]
-                codes = coder(np.array(grammes, dtype=f"<U{n}").view("<u4"), alphabet).reshape(-1, n)
-                cles.append(sum((codes[:, k] << np.uint64(16 * k) for k in range(1, n)), codes[:, 0]))
-                numeros.append(np.array([self.vocabulary_[g] for g in grammes], dtype=np.int32))
-            cles, numeros = np.concatenate(cles), np.concatenate(numeros)
+            grammes = [tuple(g) if lettres else tuple(g.split(" ")) for g in self.vocabulary_]
+            numeros = {u: i for i, u in enumerate(dict.fromkeys(chain.from_iterable(grammes)), start=1)}
+            cles = np.array([sum(numeros[u] << (bits * k) for k, u in enumerate(g)) for g in grammes], dtype=np.int64)
             ordre = np.argsort(cles)
-            self.table = alphabet, cles[ordre], numeros[ordre]
+            colonnes = np.fromiter(self.vocabulary_.values(), dtype=np.int32, count=len(cles))
+            self.table = numeros, cles[ordre], colonnes[ordre]
         return self.table
 
 
-def coder(lettres, alphabet):
-    """Numéro de chaque lettre dans l'alphabet, à partir de 1 ; 65 535 pour une lettre inconnue."""
-    place = np.minimum(np.searchsorted(alphabet, lettres), len(alphabet) - 1)
-    return np.where(alphabet[place] == lettres, place + 1, 0xFFFF).astype(np.uint64)
+def assembler(codes, debuts, n, bits):
+    """Un entier par n-gramme. Les numéros commencent à 1 : deux longueurs différentes ne se confondent pas."""
+    cles = codes[debuts]
+    for k in range(1, n):
+        cles = cles | (codes[debuts + k] << (bits * k))
+    return cles
 
 
-def creer_modele(C=10, n_max=3, min_df=2, min_df_car=5, n_jobs=2):
+def creer_modele(C=10, n_max=3, min_df=2, min_df_car=5, n_jobs=None):
     """TF-IDF et régression logistique. La casse et la ponctuation sont gardées : elles trahissent les bots."""
     return make_pipeline(
         FeatureUnion([

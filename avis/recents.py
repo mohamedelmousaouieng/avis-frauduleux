@@ -5,7 +5,6 @@ Elles vivent dans un dépôt DVC « sans Git » du volume /etat : un réentraîn
 ne modifie ainsi jamais le dépôt Git du projet.
 """
 import json
-import subprocess
 import sys
 from pathlib import Path
 
@@ -40,16 +39,18 @@ def fenetre_non_apprise(nombre):
 
 def versionner():
     """Donne à ce jeu d'étiquettes une empreinte DVC, copiée dans le stockage hors dépôt."""
-    def dvc(*arguments):
-        subprocess.run(["dvc", "--quiet", *arguments], cwd=DOSSIER, check=True)
+    from dvc.repo import Repo
 
-    if not (DOSSIER / ".dvc").exists():
-        dvc("init", "--no-scm")
-        dvc("remote", "add", "--default", "local", "/stockage/dvc")
-    dvc("add", ETIQUETTES.name)
-    dvc("push")
-    return next(ligne.split()[-1] for ligne in (DOSSIER / f"{ETIQUETTES.name}.dvc").read_text().splitlines()
-                if "md5:" in ligne)
+    neuf = not (DOSSIER / ".dvc").exists()
+    depot = Repo.init(str(DOSSIER), no_scm=True) if neuf else Repo(str(DOSSIER))
+    if neuf:
+        with depot.config.edit() as reglages:
+            reglages["remote"]["local"] = {"url": "/stockage/dvc"}
+            reglages["core"]["remote"] = "local"
+        depot = Repo(str(DOSSIER))
+    suivi = depot.add(str(ETIQUETTES))[0]
+    depot.push()
+    return suivi.outs[0].hash_info.value
 
 
 def preparer(origine, derive_id=None):
