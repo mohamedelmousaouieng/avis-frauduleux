@@ -75,7 +75,10 @@ référence. Moins de scores élevés suffit à alerter. → `avis/derive.py`, `
 
 **13. Pourquoi un seuil de 0,2 et pas la valeur par défaut ?**
 À 0,1, une simple variation de la part de faux déclenche l'alerte. À 0,2 : <!--=normales-->0 sur 60<!--/--> fenêtres normales en
-alerte, <!--=derivees-->49 sur 60<!--/--> quand la moitié des avis a dérivé. → `resultats/alerte.json`
+alerte, <!--=derivees-->49 sur 60<!--/--> quand la moitié des avis a dérivé. Avec une
+référence de 1 000 avis, comme après une promotion : <!--=normales_promotion-->0 sur 60<!--/--> et <!--=derivees_promotion-->50 sur 60<!--/-->.
+La méthode de calcul est fixée dans le code, car à 1 000 lignes ou moins Evidently rendrait une p-valeur.
+→ `resultats/alerte.json`
 
 **14. Pourquoi relire des avis au hasard ?**
 Le modèle dépassé ne signale presque aucun nouveau faux. Ne relire que les avis signalés ne lui montrerait donc jamais ce

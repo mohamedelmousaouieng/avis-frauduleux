@@ -99,6 +99,8 @@ def valeurs(r):
         "alerte_distance": nombre(r["boucle"]["distance_a_l_alerte"], 2),
         "normales": f"{r['alerte']['alertes_normales']} sur {r['alerte']['fenetres']}",
         "derivees": f"{r['alerte']['alertes_a_moitie_derivees']} sur {r['alerte']['fenetres']}",
+        "normales_promotion": f"{r['alerte']['alertes_normales_promotion']} sur {r['alerte']['fenetres']}",
+        "derivees_promotion": f"{r['alerte']['alertes_a_moitie_derivees_promotion']} sur {r['alerte']['fenetres']}",
         "ci": nombre(r["ci"]["f1"]), "glm_1": pourcent(r["bots_inconnus"]["versions"][0]["glm"], 0),
         "glm_3": pourcent(r["bots_inconnus"]["versions"][2]["glm"], 0), "lfm_3": pourcent(r["bots_inconnus"]["versions"][2]["lfm"], 0),
     }

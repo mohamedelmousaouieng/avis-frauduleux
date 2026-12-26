@@ -1,6 +1,10 @@
 {
-  "mesure_le": "2026-12-26T16:04:40Z",
+  "mesure_le": "2026-12-26T22:00:06Z",
   "fenetres": 60,
+  "reference": 2523,
+  "reference_promotion": 1000,
   "alertes_normales": 0,
-  "alertes_a_moitie_derivees": 49
+  "alertes_normales_promotion": 0,
+  "alertes_a_moitie_derivees": 49,
+  "alertes_a_moitie_derivees_promotion": 50
 }

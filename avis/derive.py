@@ -28,8 +28,8 @@ def comparer(actuel, reference):
     def jeu(df):
         return Dataset.from_pandas(df[list(reference.columns)], data_definition=definition)
 
-    # La distance est imposée : sous 1 000 lignes, Evidently passerait sinon à un test dont la p-valeur
-    # se lit à l'envers d'une distance.
+    # La distance est imposée : à 1 000 lignes de référence ou moins, donc après chaque promotion,
+    # Evidently passerait sinon à un test dont la p-valeur se lit à l'envers d'une distance.
     rapport = Report([DataDriftPreset(num_method="wasserstein", num_threshold=0.1)])
     mesures = rapport.run(jeu(actuel), jeu(reference)).dict()["metrics"]
     distance = next(float(m["value"]) for m in mesures if m["config"].get("column") == "score")

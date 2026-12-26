@@ -84,7 +84,7 @@ code { font: 8.5pt "Liberation Mono", monospace } a { color: #1a5fb4; text-decor
 <li><strong>Réentraînement, gate, promotion.</strong> Airflow enchaîne contrôle Pandera, version DVC, entraînement et quality gate. Spark relit l'alias <code>@production</code> à chaque lot et charge la version 2 : {{ v[1].demande_a_service_s|n(0) }} s entre la demande et le premier avis noté par elle.</li>
 <li><strong>Second tour.</strong> 2 000 étiquettes de plus déclenchent la version 3, en service en {{ v[2].demande_a_service_s|n(0) }} s.</li>
 </ol>
-<p>Le seuil d'alerte a été éprouvé hors ligne sur {{ alerte.fenetres }} fenêtres de chaque sorte : {{ alerte.alertes_normales }} alerte{% if alerte.alertes_normales > 1 %}s{% endif %} en trafic normal, {{ alerte.alertes_a_moitie_derivees }} quand la moitié de la fenêtre a dérivé. Après chaque promotion, la fenêtre récente devient la référence, sinon l'alerte sonnerait sans fin.</p>
+<p>Le seuil d'alerte a été éprouvé hors ligne sur {{ alerte.fenetres }} fenêtres de chaque sorte : {{ alerte.alertes_normales }} alerte{% if alerte.alertes_normales > 1 %}s{% endif %} en trafic normal, {{ alerte.alertes_a_moitie_derivees }} quand la moitié de la fenêtre a dérivé. Avec une référence de {{ alerte.reference_promotion|n(0) }} avis, comme après une promotion : {{ alerte.alertes_normales_promotion }} et {{ alerte.alertes_a_moitie_derivees_promotion }}. Après chaque promotion, la fenêtre récente devient la référence, sinon l'alerte sonnerait sans fin.</p>
 
 <h2>7. Mesures</h2>
 <table><tr><th>Mesure</th><th>Barre visée</th><th>Mesuré</th><th>Tenue</th></tr>

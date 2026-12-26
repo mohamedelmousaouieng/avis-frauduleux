@@ -39,7 +39,7 @@ Aucune des dix, avec les définitions ci-dessus. Trois marges sont minces :
 - **1 500 puis 2 000 étiquettes** au lieu de 1 000 par réentraînement : choix expliqué dans `DECISIONS.md`.
 - **Lots de 2 secondes** au lieu de 5 : la barre du délai est passée de 10 s à 3 s.
 - **`make derive` à 10 avis par seconde** au lieu de 20 : à 20, les vrais avis jamais vus seraient épuisés avant l'arrivée de v2.
-- **Alerte hors ligne** : <!--=derivees-->49 sur 60<!--/--> fenêtres à moitié dérivées déclenchent l'alerte, contre 60 sur 60 pour le prototype du cahier. En direct, l'alerte arrive dès que la fenêtre suivante est assez dérivée. Je n'ai pas baissé le seuil de 0,2 : il évite les fausses alertes, <!--=normales-->0 sur 60<!--/--> en trafic normal.
+- **Alerte hors ligne** : <!--=derivees-->49 sur 60<!--/--> fenêtres à moitié dérivées déclenchent l'alerte, contre 60 sur 60 pour le prototype du cahier. En direct, l'alerte arrive dès que la fenêtre suivante est assez dérivée. Je n'ai pas baissé le seuil de 0,2 : il évite les fausses alertes, <!--=normales-->0 sur 60<!--/--> en trafic normal. Avec une référence de 1 000 avis, comme après une promotion : <!--=derivees_promotion-->50 sur 60<!--/--> et <!--=normales_promotion-->0 sur 60<!--/-->.
 - **`TfidfVectorizer` accéléré** (`Vectoriseur`) : même résultat, vérifié par un test. Le processeur de ce PC, un i7-7500U à deux cœurs, ne tenait sinon ni le débit ni les 60 secondes.
 
 La liste complète des choix est dans `DECISIONS.md`.

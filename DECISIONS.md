@@ -30,7 +30,8 @@ Un choix par ligne : le choix, sa raison, l'écart éventuel avec le cahier des 
 ## Dérive et orchestration
 - **1 500 étiquettes au premier réentraînement, puis 2 000 de plus** au lieu de 1 000.
 - **La relecture à 100 % reprend après la première promotion, jusqu'aux 2 000 étiquettes suivantes** ; ensuite, retour à 10 %.
-- **Distance de Wasserstein imposée à Evidently** : sous 1 000 lignes, il passerait à un test statistique dont la p-valeur se lit à l'envers.
+- **Distance de Wasserstein imposée à Evidently** : à 1 000 lignes de référence ou moins, donc après chaque promotion, il passerait à un test statistique dont la p-valeur se lit à l'envers.
+- **L'essai de l'alerte est aussi fait avec une référence de 1 000 avis**, retirée au sort pour chaque fenêtre : avec un seul tirage, le résultat dépendrait trop du hasard.
 - **La fenêtre ne compte que les avis notés par la version en service** : mélanger les scores de deux modèles créerait une fausse dérive.
 - **La nouvelle référence exclut les avis appris** : le modèle est trop sûr de lui sur ceux-là. Elle est rangée avec le modèle dans MLflow.
 - **La promotion initiale ne suspend pas les alertes** : la pause de 30 minutes vise les promotions qui suivent un réentraînement.

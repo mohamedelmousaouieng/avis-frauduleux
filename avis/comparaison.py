@@ -9,6 +9,7 @@ import mlflow
 import numpy as np
 import optuna
 import pandas as pd
+from joblib import Parallel, delayed
 from sklearn.dummy import DummyClassifier
 from sklearn.feature_extraction.text import TfidfVectorizer
 from sklearn.linear_model import LogisticRegression
@@ -130,8 +131,12 @@ def comparer_modeles(retenus):
 
 
 def essayer_alerte(modele, fenetres=60):
-    """Combien de fenêtres normales, puis à moitié dérivées, déclenchent l'alerte ?"""
-    hasard = np.random.RandomState(GRAINE)
+    """Combien de fenêtres normales, puis à moitié dérivées, déclenchent l'alerte ?
+
+    Deux références : celle de la version 1, puis 1 000 avis comme après une promotion. La seconde est
+    retirée au sort pour chaque fenêtre, car le résultat dépend du tirage.
+    """
+    hasard, hasard_reference = np.random.RandomState(GRAINE), np.random.RandomState(GRAINE)
 
     def table(df):
         return table_reference(df["texte"], df["note"], noter(modele, df["texte"]))
@@ -139,7 +144,8 @@ def essayer_alerte(modele, fenetres=60):
     validation, flux = lire_partie("validation"), lire_partie("flux", ["humain", "gpt2", "deepseek"])
     vrais = validation[validation["faux"] == 0]
     faux = validation[validation["faux"] == 1].sample(len(vrais) // 4, random_state=GRAINE)
-    reference = table(pd.concat([vrais, faux]))
+    table_vrais, table_faux = table(vrais), table(faux)
+    reference = pd.concat([table_vrais, table_faux])
     tables = {auteur: table(flux[flux["auteur"] == auteur]) for auteur in ("humain", "gpt2", "deepseek")}
 
     def fenetre(derives):
@@ -147,9 +153,20 @@ def essayer_alerte(modele, fenetres=60):
         parts = {"humain": int(0.8 * normaux + 0.6 * derives), "gpt2": int(0.2 * normaux), "deepseek": int(0.4 * derives)}
         return pd.concat([tables[a].sample(n, random_state=hasard) for a, n in parts.items()])
 
-    comptes = {nom: sum(depasse(*comparer(fenetre(derives), reference)) for _ in range(fenetres))
-               for nom, derives in (("normales", 0), ("a_moitie_derivees", FENETRE // 2))}
-    registre.ecrire_resultat("alerte", {"fenetres": fenetres, **{f"alertes_{k}": v for k, v in comptes.items()}})
+    def reference_promotion():
+        return pd.concat([table_vrais.sample(FENETRE * 4 // 5, random_state=hasard_reference),
+                          table_faux.sample(FENETRE // 5, random_state=hasard_reference)])
+
+    def alertes(paires):
+        return sum(depasse(*mesure) for mesure in Parallel(n_jobs=2)(delayed(comparer)(*p) for p in paires))
+
+    comptes = {}
+    for nom, derives in (("normales", 0), ("a_moitie_derivees", FENETRE // 2)):
+        tirees = [fenetre(derives) for _ in range(fenetres)]
+        comptes[f"alertes_{nom}"] = alertes([(f, reference) for f in tirees])
+        comptes[f"alertes_{nom}_promotion"] = alertes([(f, reference_promotion()) for f in tirees])
+    registre.ecrire_resultat("alerte", {
+        "fenetres": fenetres, "reference": len(reference), "reference_promotion": FENETRE, **comptes})
 
 
 def extraire_erreurs(test, seuil, nombre=30):
