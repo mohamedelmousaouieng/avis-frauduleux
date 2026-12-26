@@ -53,10 +53,25 @@ Le fichier `.env` est créé au premier lancement avec des secrets aléatoires. 
 
 ## Résultats
 
-<!--=mesures--><!--/-->
+<!--=mesures-->
 
-La version 1 détecte <!--=bots_1--><!--/--> des nouveaux bots, la version 2 <!--=bots_2--><!--/-->, la version 3
-<!--=bots_3--><!--/-->. Le tableau est écrit par `make rapport` à partir de `resultats/`. Le détail est dans le
+| Mesure | Barre exigée | Mesuré ici | Barre | Source |
+|---|---|---|---|---|
+| F1 de test, modèle initial | ≥ 0,92 | **0,935** | tenue | `resultats/boucle.json` |
+| F1 de test après réentraînement | ≥ 0,90 | **0,919 et 0,915 (v2, v3)** | tenue | `resultats/boucle.json` |
+| Nouveaux bots détectés, 1er réentraînement (1 500 étiquettes) | ≥ 77 % | **80,4 %** | tenue | `resultats/boucle.json` |
+| Nouveaux bots détectés, 2e réentraînement (3 500 étiquettes) | ≥ 88 % | **90,9 %** | tenue | `resultats/boucle.json` |
+| Vrais avis signalés à tort (test, v1, v2, v3) | 4 à 6 % | **5,5 % ; 5,5 % ; 5,0 %** | tenue | `resultats/boucle.json` |
+| Délai p95 à 20 avis/s | ≤ 3 s | **2,55 s** | tenue | `resultats/delai.json` |
+| Débit de scoring, écriture MySQL comprise | ≥ 1 200 avis/s | **1 568 avis/s** | tenue | `resultats/debit.json` |
+| Arrêt brutal de Spark, puis de Kafka | 5 000 sur 5 000 | **5 000 sur 5 000, 0 doublon** | tenue | `resultats/panne.json` |
+| De l'alerte (étiquettes prêtes) au modèle en service | ≤ 60 s | **49 s et 52 s (v2, v3)** | tenue | `resultats/boucle.json` |
+| F1 du quality gate de la CI, 3 000 avis | ≥ 0,80 | **0,867** | tenue | `resultats/ci.json` |
+
+<!--/-->
+
+La version 1 détecte <!--=bots_1-->3,0 %<!--/--> des nouveaux bots, la version 2 <!--=bots_2-->80,4 %<!--/-->, la version 3
+<!--=bots_3-->90,9 %<!--/-->. Le tableau est écrit par `make rapport` à partir de `resultats/`. Le détail est dans le
 [rapport](docs/rapport.pdf), et les captures dans [docs/captures](docs/captures).
 
 ![Grafana après le second réentraînement](docs/captures/grafana-3-apres.png)
@@ -67,8 +82,8 @@ La version 1 détecte <!--=bots_1--><!--/--> des nouveaux bots, la version 2 <!-
 [pull request de démonstration](https://github.com/mohamedelmousaouieng/avis-frauduleux/pull/1) mélange les
 étiquettes, puis les rétablit :
 
-- run rouge : <!--=rouge--><!--/-->
-- run vert : <!--=vert--><!--/-->
+- run rouge : <!--=rouge-->https://github.com/mohamedelmousaouieng/avis-frauduleux/actions/runs/51966633580<!--/-->
+- run vert : <!--=vert-->https://github.com/mohamedelmousaouieng/avis-frauduleux/actions/runs/51966846465<!--/-->
 
 ## Limites
 

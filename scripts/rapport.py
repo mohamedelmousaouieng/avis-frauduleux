@@ -88,6 +88,8 @@ def valeurs(r):
     return noms | {
         "mesures": f"\n\n{bareme.markdown(r)}\n\n", "rouge": r["github"]["rouge"], "vert": r["github"]["vert"],
         "service_2": nombre(v2["demande_a_service_s"], 0) + " s", "service_3": nombre(v3["demande_a_service_s"], 0) + " s",
+        "strict_2": nombre(v2["derniere_etiquette_a_service_s"], 0) + " s",
+        "strict_3": nombre(v3["derniere_etiquette_a_service_s"], 0) + " s",
         "debit": nombre(r["debit"]["avis_par_seconde"], 0), "p95": nombre(r["delai"]["p95_s"], 2) + " s",
         "recent_2": nombre(v2["f1_recent"], 2), "recent_service_2": nombre(v2["f1_recent_service"], 2),
         "f1_naif": nombre(modeles["tout déclarer faux"]["f1_test"], 2), "f1_mots": nombre(modeles["TF-IDF mots"]["f1_test"]),

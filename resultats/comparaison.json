@@ -1,5 +1,5 @@
 {
-  "mesure_le": "2026-12-26T12:48:26Z",
+  "mesure_le": "2026-12-26T16:02:21Z",
   "modeles": [
     {
       "modele": "tout déclarer faux",
@@ -7,7 +7,7 @@
       "f1_test": 0.666005291005291,
       "fausses_alertes": 1.0,
       "nouveaux_faux_detectes": 1.0,
-      "duree_s": 0.030298471450805664
+      "duree_s": 0.03548741340637207
     },
     {
       "modele": "descripteurs simples",
@@ -15,7 +15,7 @@
       "f1_test": 0.5089034676663543,
       "fausses_alertes": 0.05313531353135314,
       "nouveaux_faux_detectes": 0.0,
-      "duree_s": 4.093258380889893
+      "duree_s": 3.7063539028167725
     },
     {
       "modele": "TF-IDF mots",
@@ -23,7 +23,7 @@
       "f1_test": 0.889897051125458,
       "fausses_alertes": 0.052805280528052806,
       "nouveaux_faux_detectes": 0.020792079207920793,
-      "duree_s": 8.822981834411621
+      "duree_s": 4.841897964477539
     },
     {
       "modele": "cahier : mots 1-2 et caractères 2-4",
@@ -31,15 +31,15 @@
       "f1_test": 0.9268867924528302,
       "fausses_alertes": 0.05412541254125412,
       "nouveaux_faux_detectes": 0.025082508250825083,
-      "duree_s": 44.09102177619934
+      "duree_s": 39.64716458320618
     },
     {
-      "modele": "recette : casse, ponctuation, mots 1-3",
+      "modele": "retenu : casse, ponctuation, mots 1-3",
       "f1_validation": 0.9329299041855774,
       "f1_test": 0.9350475872432793,
       "fausses_alertes": 0.055445544554455446,
       "nouveaux_faux_detectes": 0.029372937293729372,
-      "duree_s": 37.641533613204956
+      "duree_s": 19.83277654647827
     }
   ],
   "f1_test_ic95": [

@@ -1,6 +1,11 @@
 # État
 
-- Phases 0 à 4 : faites. Boucle complète observée (alerte, v2, v3) sans intervention.
-- Phase 5 : tableau de bord écrit, à contrôler par `make verifier`.
-- Phase 6 : en cours (dépôt GitHub, run rouge puis vert).
-- Restent : clone neuf, mesures finales, rapport, README, `COMPRENDRE.md`, bonus.
+Toutes les phases sont faites, bonus compris. Pile en marche dans ce dossier, version 3 en service.
+
+- Mesures : `resultats/*.json`, résumées dans `BILAN.md`.
+- Preuve des points : `make verifier`.
+- Clone neuf : `make demo` réussi le 26 décembre 2026, 26 minutes.
+- GitHub : pull request n°1 ouverte, run rouge puis run vert.
+- Reste à la main de Mohamed : voir la fin de `BILAN.md`.
+
+Problème connu, sans effet : MLflow affiche des avertissements de scikit-learn 1.10 sur `liblinear`, retiré en 1.12. La version est figée.

@@ -1,0 +1,265 @@
+{
+  "mesure_le": "2026-12-26T16:23:58Z",
+  "versions": [
+    {
+      "version": 1,
+      "origine": "initial",
+      "run_id": "116f354cbed6412ca9224cd6ed4057c0",
+      "f1_test": 0.9350475872432793,
+      "fausses_alertes_test": 0.055445544554455446,
+      "f1_recent": null,
+      "f1_recent_service": null,
+      "etiquettes": 0,
+      "nouveaux_bots_detectes": 0.03046280023432923,
+      "flux": {
+        "avis": 3473,
+        "deepseek_detectes": 0.025183630640083946,
+        "deepseek": 953,
+        "gpt2_detectes": 0.9416666666666667,
+        "vrais": 2280,
+        "fausses_alertes": 0.056578947368421055
+      }
+    },
+    {
+      "version": 2,
+      "origine": "alerte",
+      "run_id": "2b7dbf49b20748e3b7cb3c257a92cb42",
+      "f1_test": 0.9187722570798711,
+      "fausses_alertes_test": 0.055115511551155114,
+      "f1_recent": 0.85625,
+      "f1_recent_service": 0.19704433497536947,
+      "etiquettes": 1500,
+      "nouveaux_bots_detectes": 0.8037492677211482,
+      "flux": {
+        "avis": 1495,
+        "deepseek_detectes": 0.8013422818791947,
+        "deepseek": 745,
+        "gpt2_detectes": null,
+        "vrais": 750,
+        "fausses_alertes": 0.064
+      },
+      "demande_a_promotion_s": 47.904346,
+      "demande_a_service_s": 49.432595,
+      "derniere_etiquette_a_service_s": 60.250541
+    },
+    {
+      "version": 3,
+      "origine": "etiquettes",
+      "run_id": "056e4a99e37b4c3d926215ef93fb042d",
+      "f1_test": 0.9151846785225718,
+      "fausses_alertes_test": 0.04983498349834983,
+      "f1_recent": 0.9124537607891492,
+      "f1_recent_service": 0.837696335078534,
+      "etiquettes": 3500,
+      "nouveaux_bots_detectes": 0.9086115992970123,
+      "flux": {
+        "avis": 852,
+        "deepseek_detectes": 0.9049295774647887,
+        "deepseek": 852,
+        "gpt2_detectes": null,
+        "vrais": 0,
+        "fausses_alertes": null
+      },
+      "demande_a_promotion_s": 49.813308,
+      "demande_a_service_s": 52.493185,
+      "derniere_etiquette_a_service_s": 62.273256
+    }
+  ],
+  "sabote": {
+    "run_id": "939ff2d2fd10434499cd0df9c54be823",
+    "f1_test": 0.09700598802395209,
+    "fausses_alertes": 0.051815181518151815,
+    "raison": "F1 de test 0.097 < 0.85"
+  },
+  "nouveaux_bots_testes": 1707,
+  "blocs_de_200": [
+    {
+      "avis": 200,
+      "detectes": 0.9347826086956522,
+      "fausses_alertes": 0.032467532467532464,
+      "version": 1
+    },
+    {
+      "avis": 400,
+      "detectes": 1.0,
+      "fausses_alertes": 0.08064516129032258,
+      "version": 1
+    },
+    {
+      "avis": 600,
+      "detectes": 0.9333333333333333,
+      "fausses_alertes": 0.05806451612903226,
+      "version": 1
+    },
+    {
+      "avis": 800,
+      "detectes": 0.94,
+      "fausses_alertes": 0.06666666666666667,
+      "version": 1
+    },
+    {
+      "avis": 1000,
+      "detectes": 0.9555555555555556,
+      "fausses_alertes": 0.06451612903225806,
+      "version": 1
+    },
+    {
+      "avis": 1200,
+      "detectes": 0.38461538461538464,
+      "fausses_alertes": 0.020833333333333332,
+      "version": 1
+    },
+    {
+      "avis": 1400,
+      "detectes": 0.04938271604938271,
+      "fausses_alertes": 0.058823529411764705,
+      "version": 1
+    },
+    {
+      "avis": 1600,
+      "detectes": 0.0,
+      "fausses_alertes": 0.06722689075630252,
+      "version": 1
+    },
+    {
+      "avis": 1800,
+      "detectes": 0.0,
+      "fausses_alertes": 0.05128205128205128,
+      "version": 1
+    },
+    {
+      "avis": 2000,
+      "detectes": 0.013157894736842105,
+      "fausses_alertes": 0.04838709677419355,
+      "version": 1
+    },
+    {
+      "avis": 2200,
+      "detectes": 0.024691358024691357,
+      "fausses_alertes": 0.04201680672268908,
+      "version": 1
+    },
+    {
+      "avis": 2400,
+      "detectes": 0.04285714285714286,
+      "fausses_alertes": 0.06153846153846154,
+      "version": 1
+    },
+    {
+      "avis": 2600,
+      "detectes": 0.08064516129032258,
+      "fausses_alertes": 0.057971014492753624,
+      "version": 1
+    },
+    {
+      "avis": 2800,
+      "detectes": 0.012048192771084338,
+      "fausses_alertes": 0.05128205128205128,
+      "version": 1
+    },
+    {
+      "avis": 3000,
+      "detectes": 0.01282051282051282,
+      "fausses_alertes": 0.040983606557377046,
+      "version": 1
+    },
+    {
+      "avis": 3200,
+      "detectes": 0.023255813953488372,
+      "fausses_alertes": 0.07017543859649122,
+      "version": 1
+    },
+    {
+      "avis": 3400,
+      "detectes": 0.025974025974025976,
+      "fausses_alertes": 0.04878048780487805,
+      "version": 1
+    },
+    {
+      "avis": 3600,
+      "detectes": 0.45,
+      "fausses_alertes": 0.09166666666666666,
+      "version": 2
+    },
+    {
+      "avis": 3800,
+      "detectes": 0.7065217391304348,
+      "fausses_alertes": 0.06481481481481481,
+      "version": 2
+    },
+    {
+      "avis": 4000,
+      "detectes": 0.8076923076923077,
+      "fausses_alertes": 0.03278688524590164,
+      "version": 2
+    },
+    {
+      "avis": 4200,
+      "detectes": 0.8194444444444444,
+      "fausses_alertes": 0.0625,
+      "version": 2
+    },
+    {
+      "avis": 4400,
+      "detectes": 0.8734177215189873,
+      "fausses_alertes": 0.08264462809917356,
+      "version": 2
+    },
+    {
+      "avis": 4600,
+      "detectes": 0.797752808988764,
+      "fausses_alertes": 0.07207207207207207,
+      "version": 2
+    },
+    {
+      "avis": 4800,
+      "detectes": 0.788135593220339,
+      "fausses_alertes": 0.06097560975609756,
+      "version": 2
+    },
+    {
+      "avis": 5000,
+      "detectes": 0.85,
+      "fausses_alertes": null,
+      "version": 2
+    },
+    {
+      "avis": 5200,
+      "detectes": 0.91,
+      "fausses_alertes": null,
+      "version": 3
+    },
+    {
+      "avis": 5400,
+      "detectes": 0.915,
+      "fausses_alertes": null,
+      "version": 3
+    },
+    {
+      "avis": 5600,
+      "detectes": 0.89,
+      "fausses_alertes": null,
+      "version": 3
+    },
+    {
+      "avis": 5800,
+      "detectes": 0.91,
+      "fausses_alertes": null,
+      "version": 3
+    },
+    {
+      "avis": 5820,
+      "detectes": 0.85,
+      "fausses_alertes": null,
+      "version": 3
+    }
+  ],
+  "avis_avant_derive": 1040,
+  "avis_a_l_alerte": 1811,
+  "derive_a_alerte_s": 77.95996,
+  "distance_a_l_alerte": 0.3479889339429823,
+  "part_colonnes_a_l_alerte": 0.4444444444444444,
+  "distance_normale_max": 0.0803802600241899,
+  "avis_rejetes": 358,
+  "ip_en_rafale": 186
+}

@@ -4,8 +4,8 @@ Les chiffres de cette page sont injectés depuis `resultats/` par `make rapport`
 
 ## L'idée en une minute
 
-Un modèle apprend à reconnaître les faux avis de GPT-2. Il marche bien : F1 de <!--=f1_1--><!--/-->. Puis les bots
-passent à DeepSeek, et il n'en voit plus que <!--=bots_1--><!--/-->. Personne ne s'en aperçoit, car les vrais clients ne
+Un modèle apprend à reconnaître les faux avis de GPT-2. Il marche bien : F1 de <!--=f1_1-->0,935<!--/-->. Puis les bots
+passent à DeepSeek, et il n'en voit plus que <!--=bots_1-->3,0 %<!--/-->. Personne ne s'en aperçoit, car les vrais clients ne
 sont pas plus accusés qu'avant. Le projet montre comment s'en rendre compte tout seul, réapprendre et changer de modèle
 sans arrêter le flux.
 
@@ -28,15 +28,15 @@ Suis un avis, puis suis la boucle.
 
 **1. Pourquoi le F1 et pas l'exactitude ?**
 Il punit à la fois les faux manqués et les clients accusés à tort. Tout déclarer faux donne déjà
-<!--=f1_naif--><!--/--> : c'est le plancher à battre. → `avis/modele.py`, `mesurer`
+<!--=f1_naif-->0,67<!--/--> : c'est le plancher à battre. → `avis/modele.py`, `mesurer`
 
 **2. Pourquoi TF-IDF et régression logistique, et pas un réseau de neurones ?**
-C'est le modèle du sujet, il tient <!--=debit--><!--/--> avis par seconde sur un portable, et chaque score s'explique par
+C'est le modèle du sujet, il tient <!--=debit-->1 568<!--/--> avis par seconde sur un portable, et chaque score s'explique par
 des expressions. Un réseau de neurones aurait le même problème face à un nouveau générateur. → `avis/modele.py`, `creer_modele`
 
 **3. Qu'est-ce qui améliore ton modèle par rapport au TF-IDF classique ?**
-Garder les majuscules et la ponctuation, et compter les suites de trois mots. Le F1 passe de <!--=f1_mots--><!--/--> avec des
-mots seuls à <!--=f1_1--><!--/-->. → `avis/comparaison.py`, `resultats/comparaison.json`
+Garder les majuscules et la ponctuation, et compter les suites de trois mots. Le F1 passe de <!--=f1_mots-->0,890<!--/--> avec des
+mots seuls à <!--=f1_1-->0,935<!--/-->. → `avis/comparaison.py`, `resultats/comparaison.json`
 
 **4. Pourquoi couper chaque avis à sa dernière phrase complète ?**
 Les faux de GPT-2 sont tronqués. Sans la coupe, le modèle apprend « texte tronqué = faux » : son score monte, mais il n'a
@@ -52,7 +52,7 @@ avis le dépassent. Un second seuil, à 1 %, sépare « modérer » et « bloque
 
 **7. Que garantit exactement ce seuil ?**
 Une moyenne, à condition que les vrais clients ne changent pas de style. Sur un jeu donné, on peut avoir un peu plus ou un
-peu moins : <!--=fausses_1--><!--/--> pour v1 sur le test. Il ne garantit rien sur la détection des bots.
+peu moins : <!--=fausses_1-->5,5 %<!--/--> pour v1 sur le test. Il ne garantit rien sur la détection des bots.
 
 **8. Pourquoi Kafka ?**
 Il découple l'envoi du scoring et garde les messages. Si Spark tombe, les avis attendent et rien n'est perdu. La clé est le
@@ -74,8 +74,8 @@ Evidently compare la distribution du score, de la note et de sept mesures du tex
 référence. Moins de scores élevés suffit à alerter. → `avis/derive.py`, `comparer`
 
 **13. Pourquoi un seuil de 0,2 et pas la valeur par défaut ?**
-À 0,1, une simple variation de la part de faux déclenche l'alerte. À 0,2 : <!--=normales--><!--/--> fenêtres normales en
-alerte, <!--=derivees--><!--/--> quand la moitié des avis a dérivé. → `resultats/alerte.json`
+À 0,1, une simple variation de la part de faux déclenche l'alerte. À 0,2 : <!--=normales-->0 sur 60<!--/--> fenêtres normales en
+alerte, <!--=derivees-->49 sur 60<!--/--> quand la moitié des avis a dérivé. → `resultats/alerte.json`
 
 **14. Pourquoi relire des avis au hasard ?**
 Le modèle dépassé ne signale presque aucun nouveau faux. Ne relire que les avis signalés ne lui montrerait donc jamais ce
@@ -86,23 +86,23 @@ Un avis tiré parmi les 10 % au hasard en représente dix. Sans ce poids, la dé
 
 **16. Comment compares-tu l'ancien et le nouveau modèle honnêtement ?**
 Chaque étiquette reçoit un rôle définitif, tiré de l'empreinte de son identifiant : 70 % pour apprendre, 30 % pour contrôler.
-Aucun modèle n'a appris les 30 %. Première alerte : <!--=recent_2--><!--/--> contre <!--=recent_service_2--><!--/-->. → `flux/moderateur.py`, `role`
+Aucun modèle n'a appris les 30 %. Première alerte : <!--=recent_2-->0,86<!--/--> contre <!--=recent_service_2-->0,20<!--/-->. → `flux/moderateur.py`, `role`
 
 **17. Que se passe-t-il si le nouveau modèle est mauvais ?**
 Le quality gate le refuse, écrit la raison dans `promotions`, et l'ancien reste en service. Le modèle saboté le montre dans
 MLflow. → `avis/gate.py`, `decider`
 
 **18. Pourquoi le F1 de test baisse-t-il après un réentraînement ?**
-Le test ne contient que des faux de GPT-2. Apprendre DeepSeek coûte un peu sur les anciens bots : de <!--=f1_1--><!--/--> à
-<!--=f1_3--><!--/-->. Le seuil de 0,85 borne ce prix.
+Le test ne contient que des faux de GPT-2. Apprendre DeepSeek coûte un peu sur les anciens bots : de <!--=f1_1-->0,935<!--/--> à
+<!--=f1_3-->0,915<!--/-->. Le seuil de 0,85 borne ce prix.
 
 **19. À quoi sert la CI, et que montre le run rouge ?**
 Elle rejoue les tests et entraîne un petit modèle sur 3 000 avis, qui doit atteindre 0,80 de F1 ; il obtient
-<!--=ci--><!--/-->. Avec des étiquettes mélangées, il échoue et le run devient rouge. → `scripts/ci.sh`, `.github/workflows/ci.yml`
+<!--=ci-->0,867<!--/-->. Avec des étiquettes mélangées, il échoue et le run devient rouge. → `scripts/ci.sh`, `.github/workflows/ci.yml`
 
 **20. Quelles sont les limites ?**
 Les IP, les comptes et le modérateur sont simulés, et ce dernier ne se trompe jamais. Sur des générateurs jamais vus, v3 ne
-détecte que <!--=glm_3--><!--/--> (GLM) et <!--=lfm_3--><!--/--> (LFM) des faux : il faudra toujours surveiller. → `scripts/bonus.py`
+détecte que <!--=glm_3-->72 %<!--/--> (GLM) et <!--=lfm_3-->53 %<!--/--> (LFM) des faux : il faudra toujours surveiller. → `scripts/bonus.py`
 
 ## La classe `Vectoriseur`, si on te la demande
 

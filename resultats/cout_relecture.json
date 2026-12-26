@@ -1,0 +1,41 @@
+{
+  "mesure_le": "2026-12-26T16:26:26Z",
+  "textes_testes": 1707,
+  "points": [
+    {
+      "etiquettes": 200,
+      "nouveaux_bots_detectes": 0.04862331575864089,
+      "f1_test": 0.9345007577033171
+    },
+    {
+      "etiquettes": 500,
+      "nouveaux_bots_detectes": 0.3532513181019332,
+      "f1_test": 0.9310577897938492
+    },
+    {
+      "etiquettes": 1000,
+      "nouveaux_bots_detectes": 0.6895137668424136,
+      "f1_test": 0.9228944246737841
+    },
+    {
+      "etiquettes": 1500,
+      "nouveaux_bots_detectes": 0.8037492677211482,
+      "f1_test": 0.9187722570798711
+    },
+    {
+      "etiquettes": 2000,
+      "nouveaux_bots_detectes": 0.8488576449912126,
+      "f1_test": 0.9167235494880546
+    },
+    {
+      "etiquettes": 2750,
+      "nouveaux_bots_detectes": 0.8787346221441125,
+      "f1_test": 0.9164962508520791
+    },
+    {
+      "etiquettes": 3500,
+      "nouveaux_bots_detectes": 0.9086115992970123,
+      "f1_test": 0.9151846785225718
+    }
+  ]
+}

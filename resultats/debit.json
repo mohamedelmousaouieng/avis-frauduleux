@@ -1,8 +1,8 @@
 {
-  "mesure_le": "2026-12-26T14:57:14Z",
+  "mesure_le": "2026-12-26T16:10:12Z",
   "avis": 20000,
   "lots": 1,
-  "duree_s": 12.27,
-  "avis_par_seconde": 1630,
+  "duree_s": 12.76,
+  "avis_par_seconde": 1568,
   "coeurs_spark": 2
 }

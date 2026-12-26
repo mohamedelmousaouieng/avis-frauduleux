@@ -45,7 +45,7 @@ def vues():
         {"url": f"http://localhost:{port('AIRFLOW')}/dags/reentrainement", "fichier": "docs/captures/airflow-reentrainement.png", "hauteur": 900},
         {"url": f"http://localhost:{port('AIRFLOW')}/dags/surveillance_derive", "fichier": "docs/captures/airflow-surveillance.png", "hauteur": 900},
         {"url": f"http://localhost:{port('MLFLOW')}/#/experiments/1/runs?searchFilter={filtre}", "fichier": "docs/captures/mlflow-runs.png", "hauteur": 900},
-        {"url": f"http://localhost:{port('MLFLOW')}/#/compare-runs?runs={comparaison}", "fichier": "docs/captures/mlflow-promu-et-refuse.png", "hauteur": 1400},
+        {"url": f"http://localhost:{port('MLFLOW')}/#/compare-runs?runs={comparaison}", "fichier": "docs/captures/mlflow-promu-et-refuse.png", "hauteur": 2150},
         {"url": f"http://localhost:{port('MLFLOW')}/#/models/avis", "fichier": "docs/captures/mlflow-versions.png", "hauteur": 900},
     ]
 

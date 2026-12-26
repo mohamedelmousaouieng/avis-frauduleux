@@ -605,7 +605,7 @@
      "format": "table",
      "rawQuery": true,
      "editorMode": "code",
-     "rawSql": "SELECT decide_le AS 'date', origine, version_modele AS 'version', verdict, raison, f1_test AS 'F1 de test', fausses_alertes AS 'fausses alertes', f1_recent AS 'F1 récent', f1_recent_service AS 'F1 récent en service', etiquettes AS 'étiquettes' FROM promotions WHERE decide_le <= $__timeTo() ORDER BY id DESC"
+     "rawSql": "SELECT DATE_FORMAT(decide_le,'%d/%m %H:%i:%s') AS 'date', origine, version_modele AS 'version', verdict, raison, f1_test AS 'F1 de test', fausses_alertes AS 'fausses alertes', f1_recent AS 'F1 récent', f1_recent_service AS 'F1 récent en service', etiquettes AS 'étiquettes' FROM promotions WHERE decide_le <= $__timeTo() ORDER BY id DESC"
     }
    ],
    "fieldConfig": {

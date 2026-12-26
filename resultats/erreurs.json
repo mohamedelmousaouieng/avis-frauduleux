@@ -1,10 +1,56 @@
 {
-  "mesure_le": "2026-12-26T12:51:01Z",
+  "mesure_le": "2026-12-26T16:04:40Z",
   "faux_manques_total": 221,
   "vrais_accuses_total": 168,
   "longueur_mediane_manques": 75.0,
   "longueur_mediane_accuses": 85.5,
   "longueur_mediane_test": 175.0,
-  "classees": 0,
-  "categories": []
+  "classees": 60,
+  "categories": [
+    {
+      "erreur": "vrai accusé",
+      "categorie": "éloge bref et passe-partout",
+      "nombre": 13
+    },
+    {
+      "erreur": "faux manqué",
+      "categorie": "incohérence de sens, invisible pour des n-grammes",
+      "nombre": 10
+    },
+    {
+      "erreur": "faux manqué",
+      "categorie": "détail vécu plausible",
+      "nombre": 7
+    },
+    {
+      "erreur": "vrai accusé",
+      "categorie": "avis de lecture au ton convenu",
+      "nombre": 7
+    },
+    {
+      "erreur": "faux manqué",
+      "categorie": "trop court pour juger",
+      "nombre": 6
+    },
+    {
+      "erreur": "vrai accusé",
+      "categorie": "critique courte et directe",
+      "nombre": 5
+    },
+    {
+      "erreur": "faux manqué",
+      "categorie": "formule passe-partout",
+      "nombre": 5
+    },
+    {
+      "erreur": "vrai accusé",
+      "categorie": "détail vécu, pourtant signalé",
+      "nombre": 5
+    },
+    {
+      "erreur": "faux manqué",
+      "categorie": "mot rare ou nom propre",
+      "nombre": 2
+    }
+  ]
 }

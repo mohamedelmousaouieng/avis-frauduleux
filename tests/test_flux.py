@@ -15,6 +15,7 @@ def test_meme_pseudonyme_en_python_et_en_spark(monkeypatch):
     monkeypatch.setenv("CLE_HMAC", "une-cle")
     spark = pyspark.SparkSession.builder.master("local[1]").config("spark.ui.enabled", "false").getOrCreate()
     ligne = spark.createDataFrame([("192.0.2.17",)], "ip string").select(pseudonyme_sql("ip")).first()
+    spark.stop()
     assert ligne[0] == pseudonyme("192.0.2.17")
 
 

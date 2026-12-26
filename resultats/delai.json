@@ -1,9 +1,9 @@
 {
-  "mesure_le": "2026-12-26T12:57:50Z",
+  "mesure_le": "2026-12-26T16:09:13Z",
   "avis_par_seconde": 20,
   "avis": 2380,
-  "moyenne_s": 1.717,
-  "p50_s": 1.68,
-  "p95_s": 2.725,
-  "maximum_s": 4.918
+  "moyenne_s": 1.626,
+  "p50_s": 1.62,
+  "p95_s": 2.552,
+  "maximum_s": 3.748
 }
