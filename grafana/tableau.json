@@ -1,0 +1,659 @@
+{
+ "uid": "avis",
+ "title": "Avis frauduleux",
+ "tags": [
+  "avis"
+ ],
+ "timezone": "utc",
+ "schemaVersion": 41,
+ "refresh": "5s",
+ "time": {
+  "from": "now-15m",
+  "to": "now"
+ },
+ "timepicker": {
+  "refresh_intervals": [
+   "5s",
+   "30s",
+   "1m"
+  ]
+ },
+ "panels": [
+  {
+   "id": 1,
+   "title": "Débit et délai",
+   "description": "Avis traités par minute, et délai du 95e centile entre l'envoi et le dernier COMMIT du lot.",
+   "type": "stat",
+   "datasource": {
+    "type": "mysql",
+    "uid": "avis-mysql"
+   },
+   "gridPos": {
+    "x": 0,
+    "y": 0,
+    "w": 8,
+    "h": 6
+   },
+   "targets": [
+    {
+     "refId": "A",
+     "datasource": {
+      "type": "mysql",
+      "uid": "avis-mysql"
+     },
+     "format": "time_series",
+     "rawQuery": true,
+     "editorMode": "code",
+     "rawSql": "SELECT $__timeGroupAlias(scored_at,'20s'), COUNT(*)*3 AS 'avis par minute' FROM predictions WHERE $__timeFilter(scored_at) GROUP BY 1 ORDER BY 1"
+    },
+    {
+     "refId": "B",
+     "datasource": {
+      "type": "mysql",
+      "uid": "avis-mysql"
+     },
+     "format": "time_series",
+     "rawQuery": true,
+     "editorMode": "code",
+     "rawSql": "SELECT time, MIN(delai) AS 'délai p95' FROM (SELECT $__timeGroupAlias(p.scored_at,'20s'), TIMESTAMPDIFF(MICROSECOND,p.event_time,l.fin)/1e6 AS delai, CUME_DIST() OVER (PARTITION BY $__timeGroup(p.scored_at,'20s') ORDER BY TIMESTAMPDIFF(MICROSECOND,p.event_time,l.fin)) AS rang FROM predictions p JOIN lots l ON l.lot=p.lot WHERE $__timeFilter(p.scored_at)) d WHERE rang>=0.95 GROUP BY time ORDER BY time"
+    }
+   ],
+   "fieldConfig": {
+    "defaults": {
+     "decimals": 0
+    },
+    "overrides": [
+     {
+      "matcher": {
+       "id": "byName",
+       "options": "avis par minute"
+      },
+      "properties": [
+       {
+        "id": "color",
+        "value": {
+         "mode": "fixed",
+         "fixedColor": "#338ced"
+        }
+       }
+      ]
+     },
+     {
+      "matcher": {
+       "id": "byName",
+       "options": "délai p95"
+      },
+      "properties": [
+       {
+        "id": "color",
+        "value": {
+         "mode": "fixed",
+         "fixedColor": "#00a888"
+        }
+       },
+       {
+        "id": "unit",
+        "value": "s"
+       },
+       {
+        "id": "decimals",
+        "value": 1
+       }
+      ]
+     }
+    ]
+   },
+   "options": {
+    "graphMode": "area",
+    "colorMode": "none",
+    "textMode": "value_and_name",
+    "justifyMode": "center",
+    "reduceOptions": {
+     "calcs": [
+      "lastNotNull"
+     ]
+    }
+   }
+  },
+  {
+   "id": 2,
+   "title": "Décisions",
+   "description": "Part des avis publiés, modérés et bloqués.",
+   "type": "timeseries",
+   "datasource": {
+    "type": "mysql",
+    "uid": "avis-mysql"
+   },
+   "gridPos": {
+    "x": 8,
+    "y": 0,
+    "w": 8,
+    "h": 6
+   },
+   "targets": [
+    {
+     "refId": "A",
+     "datasource": {
+      "type": "mysql",
+      "uid": "avis-mysql"
+     },
+     "format": "time_series",
+     "rawQuery": true,
+     "editorMode": "code",
+     "rawSql": "SELECT $__timeGroupAlias(scored_at,'20s'), SUM(decision='publier') AS 'publiés', SUM(decision='moderer') AS 'modérés', SUM(decision='bloquer') AS 'bloqués' FROM predictions WHERE $__timeFilter(scored_at) GROUP BY 1 ORDER BY 1"
+    }
+   ],
+   "fieldConfig": {
+    "defaults": {
+     "unit": "percentunit",
+     "custom": {
+      "drawStyle": "line",
+      "lineWidth": 1,
+      "fillOpacity": 70,
+      "showPoints": "never",
+      "pointSize": 5,
+      "spanNulls": 180000,
+      "axisSoftMin": 0,
+      "stacking": {
+       "mode": "percent",
+       "group": "A"
+      }
+     }
+    },
+    "overrides": [
+     {
+      "matcher": {
+       "id": "byName",
+       "options": "publiés"
+      },
+      "properties": [
+       {
+        "id": "color",
+        "value": {
+         "mode": "fixed",
+         "fixedColor": "#338ced"
+        }
+       }
+      ]
+     },
+     {
+      "matcher": {
+       "id": "byName",
+       "options": "modérés"
+      },
+      "properties": [
+       {
+        "id": "color",
+        "value": {
+         "mode": "fixed",
+         "fixedColor": "#d28e05"
+        }
+       }
+      ]
+     },
+     {
+      "matcher": {
+       "id": "byName",
+       "options": "bloqués"
+      },
+      "properties": [
+       {
+        "id": "color",
+        "value": {
+         "mode": "fixed",
+         "fixedColor": "#eb6263"
+        }
+       }
+      ]
+     }
+    ]
+   },
+   "options": {
+    "legend": {
+     "displayMode": "list",
+     "placement": "bottom",
+     "showLegend": true
+    },
+    "tooltip": {
+     "mode": "multi",
+     "sort": "none"
+    }
+   }
+  },
+  {
+   "id": 7,
+   "title": "Modèle en service",
+   "description": "Dernière version promue et son F1 sur le test figé.",
+   "type": "stat",
+   "datasource": {
+    "type": "mysql",
+    "uid": "avis-mysql"
+   },
+   "gridPos": {
+    "x": 16,
+    "y": 0,
+    "w": 8,
+    "h": 6
+   },
+   "targets": [
+    {
+     "refId": "A",
+     "datasource": {
+      "type": "mysql",
+      "uid": "avis-mysql"
+     },
+     "format": "table",
+     "rawQuery": true,
+     "editorMode": "code",
+     "rawSql": "SELECT version_modele AS 'version', f1_test AS 'F1 de test' FROM promotions WHERE verdict='promu' AND decide_le <= $__timeTo() ORDER BY id DESC LIMIT 1"
+    }
+   ],
+   "fieldConfig": {
+    "defaults": {
+     "decimals": 0
+    },
+    "overrides": [
+     {
+      "matcher": {
+       "id": "byName",
+       "options": "F1 de test"
+      },
+      "properties": [
+       {
+        "id": "decimals",
+        "value": 3
+       }
+      ]
+     }
+    ]
+   },
+   "options": {
+    "graphMode": "none",
+    "colorMode": "none",
+    "textMode": "value_and_name",
+    "justifyMode": "center",
+    "reduceOptions": {
+     "calcs": [
+      "lastNotNull"
+     ],
+     "fields": "/.*/"
+    }
+   }
+  },
+  {
+   "id": 6,
+   "title": "Détection et fausses alertes",
+   "description": "Calculées sur les avis relus. Un avis tiré à 10 % compte pour dix ; les textes déjà vus sont exclus.",
+   "type": "timeseries",
+   "datasource": {
+    "type": "mysql",
+    "uid": "avis-mysql"
+   },
+   "gridPos": {
+    "x": 0,
+    "y": 6,
+    "w": 12,
+    "h": 9
+   },
+   "targets": [
+    {
+     "refId": "A",
+     "datasource": {
+      "type": "mysql",
+      "uid": "avis-mysql"
+     },
+     "format": "time_series",
+     "rawQuery": true,
+     "editorMode": "code",
+     "rawSql": "SELECT $__timeGroupAlias(p.event_time,'30s'), 100*SUM(e.poids*e.faux*(p.decision<>'publier'))/NULLIF(SUM(e.poids*e.faux),0) AS 'faux avis détectés', 100*SUM(e.poids*(1-e.faux)*(p.decision<>'publier'))/NULLIF(SUM(e.poids*(1-e.faux)),0) AS 'vrais avis signalés à tort' FROM etiquettes e JOIN predictions p USING (review_id) WHERE $__timeFilter(p.event_time) GROUP BY 1 ORDER BY 1"
+    }
+   ],
+   "fieldConfig": {
+    "defaults": {
+     "unit": "percent",
+     "min": 0,
+     "max": 100,
+     "decimals": 0,
+     "custom": {
+      "drawStyle": "line",
+      "lineWidth": 2,
+      "fillOpacity": 0,
+      "showPoints": "auto",
+      "pointSize": 5,
+      "spanNulls": 180000,
+      "axisSoftMin": 0
+     }
+    },
+    "overrides": [
+     {
+      "matcher": {
+       "id": "byName",
+       "options": "faux avis détectés"
+      },
+      "properties": [
+       {
+        "id": "color",
+        "value": {
+         "mode": "fixed",
+         "fixedColor": "#338ced"
+        }
+       }
+      ]
+     },
+     {
+      "matcher": {
+       "id": "byName",
+       "options": "vrais avis signalés à tort"
+      },
+      "properties": [
+       {
+        "id": "color",
+        "value": {
+         "mode": "fixed",
+         "fixedColor": "#e76624"
+        }
+       }
+      ]
+     }
+    ]
+   },
+   "options": {
+    "legend": {
+     "displayMode": "list",
+     "placement": "bottom",
+     "showLegend": true
+    },
+    "tooltip": {
+     "mode": "multi",
+     "sort": "none"
+    }
+   }
+  },
+  {
+   "id": 5,
+   "title": "Dérive",
+   "description": "Distance du score mesurée par Evidently. La ligne rouge marque le seuil d'alerte.",
+   "type": "timeseries",
+   "datasource": {
+    "type": "mysql",
+    "uid": "avis-mysql"
+   },
+   "gridPos": {
+    "x": 12,
+    "y": 6,
+    "w": 12,
+    "h": 9
+   },
+   "targets": [
+    {
+     "refId": "A",
+     "datasource": {
+      "type": "mysql",
+      "uid": "avis-mysql"
+     },
+     "format": "time_series",
+     "rawQuery": true,
+     "editorMode": "code",
+     "rawSql": "SELECT mesure_le AS time, distance_score AS 'distance du score' FROM derive WHERE $__timeFilter(mesure_le) ORDER BY 1"
+    }
+   ],
+   "fieldConfig": {
+    "defaults": {
+     "min": 0,
+     "decimals": 2,
+     "thresholds": {
+      "mode": "absolute",
+      "steps": [
+       {
+        "color": "transparent",
+        "value": null
+       },
+       {
+        "color": "#eb6263",
+        "value": 0.2
+       }
+      ]
+     },
+     "custom": {
+      "drawStyle": "line",
+      "lineWidth": 2,
+      "fillOpacity": 0,
+      "showPoints": "auto",
+      "pointSize": 5,
+      "spanNulls": 180000,
+      "axisSoftMin": 0,
+      "axisSoftMax": 0.4,
+      "thresholdsStyle": {
+       "mode": "line"
+      }
+     }
+    },
+    "overrides": [
+     {
+      "matcher": {
+       "id": "byName",
+       "options": "distance du score"
+      },
+      "properties": [
+       {
+        "id": "color",
+        "value": {
+         "mode": "fixed",
+         "fixedColor": "#338ced"
+        }
+       }
+      ]
+     }
+    ]
+   },
+   "options": {
+    "legend": {
+     "showLegend": false,
+     "displayMode": "list",
+     "placement": "bottom"
+    },
+    "tooltip": {
+     "mode": "single"
+    }
+   }
+  },
+  {
+   "id": 3,
+   "title": "Derniers avis signalés",
+   "description": "Les expressions qui pèsent le plus dans le score expliquent la décision.",
+   "type": "table",
+   "datasource": {
+    "type": "mysql",
+    "uid": "avis-mysql"
+   },
+   "gridPos": {
+    "x": 0,
+    "y": 15,
+    "w": 14,
+    "h": 9
+   },
+   "targets": [
+    {
+     "refId": "A",
+     "datasource": {
+      "type": "mysql",
+      "uid": "avis-mysql"
+     },
+     "format": "table",
+     "rawQuery": true,
+     "editorMode": "code",
+     "rawSql": "SELECT scored_at AS 'heure', score, decision AS 'décision', motifs, LEFT(texte,120) AS 'texte' FROM predictions WHERE decision<>'publier' AND $__timeFilter(scored_at) ORDER BY scored_at DESC LIMIT 50"
+    }
+   ],
+   "fieldConfig": {
+    "defaults": {
+     "decimals": 2
+    },
+    "overrides": [
+     {
+      "matcher": {
+       "id": "byName",
+       "options": "heure"
+      },
+      "properties": [
+       {
+        "id": "custom.width",
+        "value": 160
+       }
+      ]
+     },
+     {
+      "matcher": {
+       "id": "byName",
+       "options": "score"
+      },
+      "properties": [
+       {
+        "id": "custom.width",
+        "value": 70
+       }
+      ]
+     },
+     {
+      "matcher": {
+       "id": "byName",
+       "options": "décision"
+      },
+      "properties": [
+       {
+        "id": "custom.width",
+        "value": 90
+       }
+      ]
+     },
+     {
+      "matcher": {
+       "id": "byName",
+       "options": "motifs"
+      },
+      "properties": [
+       {
+        "id": "custom.width",
+        "value": 260
+       }
+      ]
+     }
+    ]
+   },
+   "options": {
+    "cellHeight": "sm"
+   }
+  },
+  {
+   "id": 4,
+   "title": "Rafales",
+   "description": "IP pseudonymisées qui atteignent 10 avis en 10 minutes.",
+   "type": "table",
+   "datasource": {
+    "type": "mysql",
+    "uid": "avis-mysql"
+   },
+   "gridPos": {
+    "x": 14,
+    "y": 15,
+    "w": 10,
+    "h": 9
+   },
+   "targets": [
+    {
+     "refId": "A",
+     "datasource": {
+      "type": "mysql",
+      "uid": "avis-mysql"
+     },
+     "format": "table",
+     "rawQuery": true,
+     "editorMode": "code",
+     "rawSql": "SELECT LEFT(ip_pseudo,12) AS 'IP pseudonymisée', MAX(nb_avis) AS 'avis en 10 min', MAX(fin_fenetre) AS 'fin de fenêtre' FROM rafales_ip WHERE $__timeFilter(debut_fenetre) OR $__timeFilter(fin_fenetre) GROUP BY ip_pseudo ORDER BY 2 DESC LIMIT 50"
+    }
+   ],
+   "fieldConfig": {
+    "defaults": {},
+    "overrides": []
+   },
+   "options": {
+    "cellHeight": "sm"
+   }
+  },
+  {
+   "id": 8,
+   "title": "Journal des promotions",
+   "description": "Chaque verdict du quality gate, avec la raison d'un refus.",
+   "type": "table",
+   "datasource": {
+    "type": "mysql",
+    "uid": "avis-mysql"
+   },
+   "gridPos": {
+    "x": 0,
+    "y": 24,
+    "w": 24,
+    "h": 7
+   },
+   "targets": [
+    {
+     "refId": "A",
+     "datasource": {
+      "type": "mysql",
+      "uid": "avis-mysql"
+     },
+     "format": "table",
+     "rawQuery": true,
+     "editorMode": "code",
+     "rawSql": "SELECT decide_le AS 'date', origine, version_modele AS 'version', verdict, raison, f1_test AS 'F1 de test', fausses_alertes AS 'fausses alertes', f1_recent AS 'F1 récent', f1_recent_service AS 'F1 récent, ancien modèle', etiquettes AS 'étiquettes' FROM promotions WHERE decide_le <= $__timeTo() ORDER BY id DESC"
+    }
+   ],
+   "fieldConfig": {
+    "defaults": {
+     "decimals": 3
+    },
+    "overrides": [
+     {
+      "matcher": {
+       "id": "byName",
+       "options": "raison"
+      },
+      "properties": [
+       {
+        "id": "custom.width",
+        "value": 330
+       }
+      ]
+     },
+     {
+      "matcher": {
+       "id": "byName",
+       "options": "version"
+      },
+      "properties": [
+       {
+        "id": "decimals",
+        "value": 0
+       }
+      ]
+     },
+     {
+      "matcher": {
+       "id": "byName",
+       "options": "étiquettes"
+      },
+      "properties": [
+       {
+        "id": "decimals",
+        "value": 0
+       }
+      ]
+     }
+    ]
+   },
+   "options": {
+    "cellHeight": "sm"
+   }
+  }
+ ]
+}

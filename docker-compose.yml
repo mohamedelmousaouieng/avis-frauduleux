@@ -43,10 +43,11 @@ services:
     healthcheck:
       # Crée le topic s'il manque : le flux trouve toujours ses 3 partitions.
       test: ["CMD-SHELL", "/opt/kafka/bin/kafka-topics.sh --bootstrap-server localhost:9092 --create --if-not-exists --topic avis.bruts --partitions 3 --replication-factor 1"]
-      interval: 10s
-      timeout: 20s
+      interval: 5m           # chaque contrôle lance une JVM : rare une fois le service prêt
+      timeout: 30s
       retries: 12
-      start_period: 15s
+      start_period: 90s
+      start_interval: 5s
 
   mysql:
     image: mysql:8.4
@@ -120,7 +121,7 @@ services:
       AIRFLOW__CORE__SIMPLE_AUTH_MANAGER_ALL_ADMINS: "true"
       AIRFLOW__API__WORKERS: 1
       AIRFLOW__SCHEDULER__SCHEDULER_HEARTBEAT_SEC: 1
-      AIRFLOW__DAG_PROCESSOR__REFRESH_INTERVAL: 60
+      AIRFLOW__DAG_PROCESSOR__MIN_FILE_PROCESS_INTERVAL: 600   # les DAG ne changent pas en route
     volumes:
       - .:/app
       - etat:/etat

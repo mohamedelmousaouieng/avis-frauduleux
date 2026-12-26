@@ -27,7 +27,9 @@ def enregistrer_modele(modele, reference=None):
     """Range le modèle (et la référence d'Evidently) dans le run ouvert. Rien n'est encore promu."""
     # Pas de processus supplémentaires dans les workers Spark.
     modele.set_params(featureunion__n_jobs=None)
-    info = mlflow.sklearn.log_model(modele, name="modele", serialization_format="cloudpickle")
+    # Dépendances données : sinon MLflow recharge le modèle dans un second processus pour les deviner (17 s).
+    info = mlflow.sklearn.log_model(modele, name="modele", serialization_format="cloudpickle",
+                                    pip_requirements="requirements.txt")
     mlflow.set_tag("modele_uri", info.model_uri)
     if reference is not None:
         with tempfile.TemporaryDirectory() as dossier:

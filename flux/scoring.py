@@ -94,7 +94,7 @@ def prechauffer(spark, service):
 
 
 def main():
-    spark = creer_session()
+    demarrage, spark = maintenant(), creer_session()
     spark.sparkContext.setLogLevel("ERROR")
     service = Service()
     while service.actualiser() is None:
@@ -106,7 +106,7 @@ def main():
         debut, version, compteur = maintenant(), service.actualiser(), spark.sparkContext.accumulator(0)
         df.mapInPandas(noteur(*service.reglage), SCHEMA_SORTIE).foreachPartition(ecrivain(lot, version, compteur))
         ecrire("lots", [{"lot": lot, "debut": debut, "fin": maintenant(), "avis": compteur.value,
-                         "version_modele": version}])
+                         "version_modele": version, "demarrage": demarrage}])
 
     evenements = lire_kafka(spark)
     (valider(evenements).writeStream.queryName("scoring").foreachBatch(traiter)

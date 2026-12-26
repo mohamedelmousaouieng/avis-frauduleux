@@ -61,10 +61,11 @@ test: build                     ## Rejouer la CI en local
 	$(OUTIL) bash scripts/ci.sh
 
 captures: .env
-	bash scripts/captures.sh
+	python3 scripts/captures.py
 
 rapport: .env                   ## docs/rapport.pdf, chiffres injectés depuis resultats/
-	bash scripts/rapport.sh
+	docker compose exec -T airflow python -m scripts.rapport
+	python3 scripts/captures.py pdf
 
 verifier: .env                  ## Les 20 points de la grille, contrôlés sur l'état réel
 	@python3 scripts/verifier.py

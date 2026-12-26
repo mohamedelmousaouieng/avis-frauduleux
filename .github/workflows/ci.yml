@@ -1,0 +1,25 @@
+name: CI
+on:
+  push:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  controles:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Vérifier Docker Compose
+        run: |
+          make .env
+          docker compose config --quiet
+      - name: Installer les dépendances
+        run: pip install --quiet uv && uv pip install --system --quiet -r requirements.txt
+      - name: Style, données, tests, DAG et quality gate
+        run: bash scripts/ci.sh

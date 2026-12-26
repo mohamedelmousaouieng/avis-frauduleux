@@ -1,0 +1,10 @@
+{
+  "mesure_le": "2026-12-26T12:51:01Z",
+  "faux_manques_total": 221,
+  "vrais_accuses_total": 168,
+  "longueur_mediane_manques": 75.0,
+  "longueur_mediane_accuses": 85.5,
+  "longueur_mediane_test": 175.0,
+  "classees": 0,
+  "categories": []
+}

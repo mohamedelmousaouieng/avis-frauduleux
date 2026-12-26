@@ -10,6 +10,9 @@ COPY requirements.txt /tmp/requirements.txt
 RUN pip install --no-cache-dir uv \
  && uv pip install --system --no-cache -r /tmp/requirements.txt
 
+# Sans fichiers .pyc, chaque commande recompile MLflow, Evidently et Airflow : 11 s au lieu de 3 pour un import.
+RUN python -m compileall -q -j 0 /usr/local/lib/python3.12/site-packages || true
+
 # Connecteur Kafka résolu à la construction, jamais au lancement.
 # Seuls les jars absents de pyspark sont copiés.
 ARG CONNECTEUR=org.apache.spark:spark-sql-kafka-0-10_2.13:4.2.1
