@@ -7,6 +7,7 @@ import json
 import os
 import sys
 from datetime import UTC, datetime, timedelta
+from urllib.parse import quote
 
 from commun import RACINE, lancer, port, valeur
 
