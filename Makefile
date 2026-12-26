@@ -3,7 +3,7 @@ SHELL := /bin/bash
 OUTIL := docker compose run --rm --no-deps -T airflow
 SERVICES := kafka mysql mlflow spark airflow grafana
 
-.PHONY: up down neuf rejouer build data train train-rapide normal derive suivre mesures bonus demo test captures rapport verifier
+.PHONY: up down neuf rejouer build data train train-rapide normal derive suivre boucle mesures bonus demo test captures rapport verifier
 
 .env:
 	@while IFS= read -r l; do case "$$l" in \
@@ -44,6 +44,9 @@ derive: .env                    ## Les bots changent de style : 6 500 avis, 10 p
 suivre: .env                    ## Suivre la boucle jusqu'à la version 3
 	python3 scripts/demo.py suivre
 
+boucle: .env                    ## Normal puis dérive jusqu'à v3, quand v1 est déjà en service
+	python3 scripts/demo.py boucle
+
 mesures: .env                   ## Délai, débit et arrêts brutaux
 	python3 scripts/mesures.py
 
@@ -64,6 +67,7 @@ captures: .env
 	python3 scripts/captures.py
 
 rapport: .env                   ## docs/rapport.pdf, chiffres injectés depuis resultats/
+	python3 scripts/verifier.py liens
 	docker compose exec -T airflow python -m scripts.rapport
 	python3 scripts/captures.py pdf
 

@@ -8,15 +8,15 @@ import os
 import sys
 from datetime import UTC, datetime, timedelta
 
-from commun import RACINE, compose, lancer, valeur
+from commun import RACINE, lancer, port, valeur
 
 IMAGE = "mcr.microsoft.com/playwright/python:v1.66.1-noble"
 
 
 def naviguer(travaux):
-    reseau = json.loads(lancer("docker", "inspect", compose("ps", "-q", "mysql").strip()))[0]["NetworkSettings"]["Networks"]
+    # Réseau de l'hôte : MLflow refuse les pages ouvertes par une autre adresse que localhost.
     script = "pip install --quiet --user --break-system-packages playwright==1.66.1 && python scripts/navigateur.py"
-    print(lancer("docker", "run", "--rm", "-i", "--ipc=host", "--network", next(iter(reseau)), "-e", "HOME=/tmp",
+    print(lancer("docker", "run", "--rm", "-i", "--ipc=host", "--network", "host", "-e", "HOME=/tmp",
                  "--user", f"{os.getuid()}:{os.getgid()}", "-v", f"{RACINE}:/app", "-w", "/app", IMAGE,
                  "bash", "-c", script, input=json.dumps(travaux)))
 
@@ -34,15 +34,18 @@ def vues():
     fin = instant("SELECT MAX(event_time) AS t FROM predictions WHERE review_id LIKE 'd-42-%'")
     debut = instant("SELECT MIN(event_time) AS t FROM predictions WHERE review_id LIKE 'n-42-%'") - timedelta(seconds=20)
     ms = lambda t: int(t.timestamp() * 1000)  # noqa: E731
-    fins = {"1-avant": derive, "2-pendant": v2 - timedelta(seconds=2), "3-apres": min(fin, v3 + timedelta(minutes=4))}
-    grafana = [{"url": f"http://grafana:3000/d/avis/avis-frauduleux?from={ms(debut)}&to={ms(t)}&kiosk&theme=light",
+    fins = {"1-avant": derive, "2-pendant": v2 - timedelta(seconds=2), "3-apres": min(fin - timedelta(seconds=10), v3 + timedelta(minutes=4))}
+    grafana = [{"url": f"http://localhost:{port('GRAFANA')}/d/avis/avis-frauduleux?from={ms(debut)}&to={ms(t)}&kiosk&theme=light",
                 "fichier": f"docs/captures/grafana-{nom}.png", "hauteur": 1260} for nom, t in fins.items()]
+    paire = [valeur(f"SELECT run_id FROM promotions WHERE origine = '{o}' ORDER BY id LIMIT 1") for o in ("initial", "sabote")]
+    comparaison = quote(json.dumps(paire)) + "&experiments=" + quote('["1"]')
     filtre = "tags.type%20%3D%20%27candidat%27"
     return grafana + [
-        {"url": "http://airflow:8080/dags/reentrainement", "fichier": "docs/captures/airflow-reentrainement.png", "hauteur": 900},
-        {"url": "http://airflow:8080/dags/surveillance_derive", "fichier": "docs/captures/airflow-surveillance.png", "hauteur": 900},
-        {"url": f"http://mlflow:5000/#/experiments/1/runs?searchFilter={filtre}", "fichier": "docs/captures/mlflow-runs.png", "hauteur": 900},
-        {"url": "http://mlflow:5000/#/models/avis", "fichier": "docs/captures/mlflow-versions.png", "hauteur": 900},
+        {"url": f"http://localhost:{port('AIRFLOW')}/dags/reentrainement", "fichier": "docs/captures/airflow-reentrainement.png", "hauteur": 900},
+        {"url": f"http://localhost:{port('AIRFLOW')}/dags/surveillance_derive", "fichier": "docs/captures/airflow-surveillance.png", "hauteur": 900},
+        {"url": f"http://localhost:{port('MLFLOW')}/#/experiments/1/runs?searchFilter={filtre}", "fichier": "docs/captures/mlflow-runs.png", "hauteur": 900},
+        {"url": f"http://localhost:{port('MLFLOW')}/#/compare-runs?runs={comparaison}", "fichier": "docs/captures/mlflow-promu-et-refuse.png", "hauteur": 1400},
+        {"url": f"http://localhost:{port('MLFLOW')}/#/models/avis", "fichier": "docs/captures/mlflow-versions.png", "hauteur": 900},
     ]
 
 

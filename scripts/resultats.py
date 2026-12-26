@@ -12,9 +12,14 @@ from avis.modele import lire_partie, noter
 
 
 def deepseek_jamais_etiquetes():
-    """Faux DeepSeek du flux dont aucune copie n'a été relue : aucun modèle ne les a appris."""
+    """Faux DeepSeek du flux que personne n'avait étiquetés quand la dernière version a été promue.
+
+    La borne de temps compte : ensuite, le modérateur relit tous les avis *signalés*. Les textes restés sans
+    étiquette à la fin sont donc surtout ceux que le modèle rate, et la détection y serait sous-estimée.
+    """
     relus = {r["texte_id"] for r in lire(
-        "SELECT DISTINCT v.texte_id FROM etiquettes e JOIN verite v USING (review_id)", compte="moderateur")}
+        """SELECT DISTINCT v.texte_id FROM etiquettes e JOIN verite v USING (review_id)
+           WHERE e.cree_le <= (SELECT MAX(decide_le) FROM promotions WHERE verdict = 'promu')""", compte="moderateur")}
     faux = lire_partie("flux", ["deepseek"])
     return faux[~faux["texte_id"].isin(relus)]
 
@@ -72,8 +77,12 @@ def mesurer():
     premier_derive = avis.loc[avis["review_id"].str.startswith("d-"), "event_time"].min()
     alerte = lire("SELECT mesure_le, distance_score, part_colonnes FROM derive WHERE alerte = 1 ORDER BY id LIMIT 1")[0]
     registre.ecrire_resultat("boucle", {
-        "versions": service, "nouveaux_bots_testes": len(nouveaux), "blocs_de_200": blocs,
+        "versions": service,
+        "sabote": lire("""SELECT run_id, f1_test, fausses_alertes, raison FROM promotions
+                          WHERE origine = 'sabote' ORDER BY id DESC LIMIT 1""")[0],
+        "nouveaux_bots_testes": len(nouveaux), "blocs_de_200": blocs,
         "avis_avant_derive": int(neufs["review_id"].str.startswith("n-").sum()),
+        "avis_a_l_alerte": int((neufs["event_time"] <= alerte["mesure_le"]).sum()),
         "derive_a_alerte_s": (alerte["mesure_le"] - premier_derive).total_seconds(),
         "distance_a_l_alerte": alerte["distance_score"], "part_colonnes_a_l_alerte": alerte["part_colonnes"],
         "distance_normale_max": lire("SELECT MAX(distance_score) AS d FROM derive WHERE fin_fenetre < %s",

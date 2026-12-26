@@ -105,7 +105,7 @@ def comparer_modeles(retenus):
     calibration = lire_partie("calibration", ["humain"])
     nouveaux = lire_partie("flux", ["deepseek"])
     lignes = []
-    for nom, modele in {**temoins(), "recette : casse, ponctuation, mots 1-3": creer_modele(**retenus)}.items():
+    for nom, modele in {**temoins(), "retenu : casse, ponctuation, mots 1-3": creer_modele(**retenus)}.items():
         debut = time.time()
         with mlflow.start_run(run_name=nom):
             modele.fit(base["texte"], base["faux"])

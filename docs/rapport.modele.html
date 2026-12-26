@@ -1,0 +1,142 @@
+<!DOCTYPE html>
+<html lang="fr"><head><meta charset="utf-8"><title>Détection d'avis frauduleux en temps réel</title>
+<style>
+@page { size: A4; margin: 0 }
+* { box-sizing: border-box }
+body { margin: 0; font: 9.7pt/1.42 "Liberation Sans", Arial, sans-serif; color: #191919 }
+.page { width: 210mm; height: 296.5mm; padding: 15mm 17mm 14mm; position: relative; overflow: hidden; break-after: page }
+.page:last-child { break-after: auto }
+h1 { font-size: 20pt; line-height: 1.15; margin: 0 0 1mm }
+h2 { font-size: 13pt; margin: 5mm 0 1.5mm }
+h3 { font-size: 10.2pt; margin: 3mm 0 .8mm }
+p { margin: 0 0 2mm } ul { margin: 0 0 2mm; padding-left: 5mm } li { margin-bottom: .7mm }
+.sous { color: #666; margin-bottom: 3mm }
+table { width: 100%; border-collapse: collapse; font-size: 8.7pt; margin: 1.5mm 0 2.5mm }
+th { text-align: left; font-weight: 600; border-bottom: 1.2px solid #191919; padding: 1mm 1.5mm }
+td { border-bottom: .6px solid #ddd; padding: .95mm 1.5mm; vertical-align: top }
+td.d, th.d { text-align: right; white-space: nowrap }
+tr.choisi td { font-weight: 600 }
+.legende { font-size: 8.4pt; color: #555; margin: .5mm 0 2.5mm }
+.pied { position: absolute; left: 17mm; right: 17mm; bottom: 7mm; font-size: 7.8pt; color: #666; display: flex; justify-content: space-between }
+.deux { display: grid; grid-template-columns: 1fr 1fr; gap: 6mm }
+svg { width: 100%; height: auto; display: block }
+code { font: 8.5pt "Liberation Mono", monospace } a { color: #1a5fb4; text-decoration: none; word-break: break-all }
+</style></head><body>
+{% macro pied(n) %}<div class="pied"><span>Mohamed Elmousaoui · Projet n°9 · Pr. Abdelmajid Chaffai</span><span>{{ n }}/4</span></div>{% endmacro %}
+
+<section class="page">
+<h1>Détection d'avis frauduleux en temps réel</h1>
+<p class="sous">Mohamed Elmousaoui · Data Science et IA, Université Internationale de Casablanca · Décembre 2026</p>
+
+<h2 style="margin-top:0">1. Problème</h2>
+<p>Une marketplace veut repérer les faux avis écrits par des bots sans accuser de vrais clients. La difficulté n'est pas seulement de bien classer : les bots changent de générateur de texte, et un modèle figé devient aveugle sans que rien ne le signale. Le système construit ici note chaque avis à son arrivée, mesure en continu si le trafic ressemble encore à ce que le modèle connaît, se réentraîne quand ce n'est plus le cas, et change de modèle sans arrêter le flux.</p>
+<p><strong>Résultat.</strong> Quand les bots passent de GPT-2 à DeepSeek, la version 1 ne détecte plus que {{ v[0].nouveaux_bots_detectes|pct }} des nouveaux faux. Sans intervention, la version 2 remonte à {{ v[1].nouveaux_bots_detectes|pct }}, puis la version 3 à {{ v[2].nouveaux_bots_detectes|pct }}, avec {{ v[2].fausses_alertes_test|pct }} de vrais avis signalés à tort.</p>
+
+<h2>2. Architecture</h2>
+{{ architecture }}
+<p class="legende">Figure 1. Sept services Docker Compose, tous sur une seule machine. Une seule image Python et Java sert au générateur, à Spark, à Airflow et à MLflow : le modèle se comporte en production comme à l'entraînement.</p>
+
+<h2>3. Données et générateur</h2>
+<p>Les vrais avis et les faux de GPT-2 viennent du <em>Fake Reviews Dataset</em> (Salminen et al., 2022) ; les faux de DeepSeek, de <em>Modern Fake Reviews</em> (Flowerly, CC-BY-4.0), écrits à partir des mêmes vrais avis. Seule la plume des bots change : la dérive mesurée vient donc bien d'eux.</p>
+<ul>
+<li><strong>Préparation en Spark.</strong> Typographie normalisée, doublons retirés, texte coupé à la dernière phrase complète. Sans cette coupe, le modèle apprendrait que les faux de GPT-2 sont tronqués, et son score monterait pour une mauvaise raison.</li>
+<li><strong>Découpage par groupe.</strong> 50 % entraînement, 10 % validation, 10 % calibration, 15 % test figé, 15 % flux. Un vrai avis et le faux écrit à partir de lui restent ensemble. Pandera arrête la chaîne si une donnée est abîmée ou si un texte est commun à deux parties ; DVC versionne le tout.</li>
+<li><strong>Générateur.</strong> Même graine, mêmes avis, même ordre. Mode normal : 20 % de faux GPT-2, envoyés en rafale par 8 adresses IP. Mode dérive : 40 % de faux DeepSeek, répartis sur 200 IP. 1 % des événements sont invalides exprès. La réponse n'est jamais dans l'événement : elle va dans une table que seul le modérateur simulé a le droit de lire.</li>
+</ul>
+{{ pied(1) }}
+</section>
+
+<section class="page">
+<h2 style="margin-top:0">4. Choix du modèle</h2>
+<p>Cinq modèles sont comparés dans MLflow, chacun avec un seuil fixé pour accuser environ 5 % des vrais avis. Le modèle retenu reste un TF-IDF suivi d'une régression logistique : il est rapide, et chaque décision s'explique par les expressions qui ont pesé.</p>
+<table><tr><th>Modèle</th><th class="d">F1 validation</th><th class="d">F1 test</th><th class="d">Fausses alertes</th><th class="d">Nouveaux faux détectés</th></tr>
+{% for m in comparaison.modeles %}
+<tr{% if loop.last %} class="choisi"{% endif %}><td>{{ m.modele[0]|upper }}{{ m.modele[1:] }}</td><td class="d">{{ m.f1_validation|n }}</td><td class="d">{{ m.f1_test|n }}</td><td class="d">{{ m.fausses_alertes|pct }}</td><td class="d">{% if loop.first %}sans objet{% else %}{{ m.nouveaux_faux_detectes|pct }}{% endif %}</td></tr>
+{% endfor %}</table>
+<p class="legende">Test figé de {{ comparaison.avis_test|n(0) }} avis, moitié faux. Intervalle à 95 % du F1 retenu, par bootstrap : {{ comparaison.f1_test_ic95[0]|n }} à {{ comparaison.f1_test_ic95[1]|n }}.</p>
+<p>Le gain vient de ce que l'on jette d'habitude : la casse, la ponctuation et les suites de trois mots. Les bots y laissent des tics. La dernière colonne montre l'essentiel : <strong>aucun modèle, même le meilleur, ne voit venir un nouveau générateur</strong>. C'est la raison d'être de la surveillance.</p>
+<p><strong>Réglages.</strong> Optuna a essayé {{ optuna.essais }} réglages en validation croisée à 3 plis sur 8 000 avis d'entraînement, chacun dans un run imbriqué. Le meilleur atteint {{ optuna.f1_cv_meilleur|n }} contre {{ optuna.f1_cv_recette|n }} pour les réglages de départ. {% if optuna.recette_gardee %}Ce gain est plus petit que l'écart d'un pli à l'autre ({{ optuna.ecart_type_recette|n }}) : les réglages de départ sont gardés.{% else %}Ce gain dépasse l'écart d'un pli à l'autre ({{ optuna.ecart_type_recette|n }}) : le nouveau réglage est retenu.{% endif %} Le test figé n'a servi à aucun choix.</p>
+
+<h3>Pourquoi le F1</h3>
+<p>Il punit à la fois les faux manqués et les clients accusés à tort. Tout déclarer faux donne déjà {{ comparaison.modeles[0].f1_test|n(2) }} : un score n'a de sens que comparé à ce plancher.</p>
+<h3>Pourquoi un seuil conforme</h3>
+<p>Le seuil « modérer » est le quantile à 95 % des scores de vrais avis que le modèle n'a jamais vus. En moyenne, au plus 5 % des vrais avis le dépassent, tant que les vrais clients ne changent pas de style. Le seuil « bloquer » suit la même règle à 1 %. Entre les deux, un humain tranche. Les seuils voyagent avec la version du modèle dans MLflow.</p>
+
+<h2>5. Quality gate</h2>
+<p>Un candidat n'entre en service que s'il passe trois contrôles : F1 de test d'au moins 0,85, au plus 7 % de fausses alertes, et, pour un réentraînement, un F1 récent d'au moins 0,60 et au moins égal à celui du modèle en service. Ce dernier se mesure sur les 30 % d'étiquettes mises de côté dès leur création, qu'aucun des deux modèles n'a apprises.</p>
+<table><tr><th>Candidat</th><th class="d">F1 test</th><th class="d">Fausses alertes</th><th class="d">F1 récent</th><th class="d">Modèle en service</th><th>Verdict</th></tr>
+{% for x in v[:3] %}
+<tr><td>{{ ["Initial", "Première alerte", "Étiquettes suivantes"][loop.index0] }}{% if x.etiquettes %}, {{ x.etiquettes|n(0) }} étiquettes{% endif %}</td><td class="d">{{ x.f1_test|n }}</td><td class="d">{{ x.fausses_alertes_test|pct }}</td><td class="d">{% if x.f1_recent %}{{ x.f1_recent|n(2) }}{% else %}–{% endif %}</td><td class="d">{% if x.f1_recent_service %}{{ x.f1_recent_service|n(2) }}{% else %}–{% endif %}</td><td>promu, version {{ x.version }}</td></tr>
+{% endfor %}
+<tr><td>Saboté, étiquettes mélangées</td><td class="d">{{ boucle.sabote.f1_test|n }}</td><td class="d">{{ boucle.sabote.fausses_alertes|pct }}</td><td class="d">–</td><td class="d">–</td><td>refusé</td></tr></table>
+<p>Le réentraînement coûte {{ ((v[0].f1_test - v[2].f1_test) * 100)|n(1) }} point{% if (v[0].f1_test - v[2].f1_test) * 100 >= 2 %}s{% endif %} de F1 sur les anciens bots entre v1 et v3. C'est le prix de l'apprentissage des nouveaux, et le seuil de 0,85 borne ce prix.</p>
+{{ pied(2) }}
+</section>
+
+<section class="page">
+<h2 style="margin-top:0">6. Dérive observée et réaction du système</h2>
+{{ figure_boucle }}
+<p class="legende">Figure 2. Démonstration enregistrée en base, par blocs de 200 avis. Les textes repris par le générateur sont exclus ; la courbe orange s'arrête quand le stock de vrais avis jamais vus est épuisé.</p>
+<p>Quand les bots changent, les fausses alertes ne bougent pas : rien n'alerterait un opérateur qui ne regarde que les plaintes des clients. La détection, elle, s'effondre. Voici ce qui se passe ensuite, sans un clic :</p>
+<ol style="margin:0 0 2mm;padding-left:5mm">
+<li><strong>Alerte, {{ boucle.derive_a_alerte_s|n(0) }} s après le premier avis dérivé.</strong> Chaque minute, Evidently compare les 1 000 derniers avis à une référence sur neuf colonnes. La distance du score atteint {{ boucle.distance_a_l_alerte|n(2) }}, pour un seuil de 0,2.{% if boucle.distance_normale_max is not none %} En trafic normal, elle n'avait pas dépassé {{ boucle.distance_normale_max|n(2) }}.{% endif %}</li>
+<li><strong>Relecture.</strong> Le modèle dépassé ne signale presque aucun nouveau faux : ne relire que les avis signalés n'apprendrait rien. Le modérateur simulé passe donc de 10 % d'avis tirés au hasard à 100 %, jusqu'à 1 500 étiquettes.</li>
+<li><strong>Réentraînement, gate, promotion.</strong> Airflow enchaîne contrôle Pandera, version DVC, entraînement et quality gate. Spark relit l'alias <code>@production</code> à chaque lot et charge la version 2 : {{ v[1].demande_a_service_s|n(0) }} s entre la demande et le premier avis noté par elle.</li>
+<li><strong>Second tour.</strong> 2 000 étiquettes de plus déclenchent la version 3, en service en {{ v[2].demande_a_service_s|n(0) }} s.</li>
+</ol>
+<p>Le seuil d'alerte a été éprouvé hors ligne sur {{ alerte.fenetres }} fenêtres de chaque sorte : {{ alerte.alertes_normales }} alerte{% if alerte.alertes_normales > 1 %}s{% endif %} en trafic normal, {{ alerte.alertes_a_moitie_derivees }} quand la moitié de la fenêtre a dérivé. Après chaque promotion, la fenêtre récente devient la référence, sinon l'alerte sonnerait sans fin.</p>
+
+<h2>7. Mesures</h2>
+<table><tr><th>Mesure</th><th>Barre visée</th><th>Mesuré</th><th>Tenue</th></tr>
+{% for m, b, val, ok, source in mesures %}<tr><td>{{ m }}</td><td>{{ b }}</td><td><strong>{{ val }}</strong></td><td>{{ "oui" if ok else "non" }}</td></tr>
+{% endfor %}</table>
+<p class="legende">Chaque valeur est lue dans <code>resultats/*.json</code>, écrit par le code. Délai : de l'envoi au dernier COMMIT du lot, pile complète en marche. Débit : 20 000 avis déjà dans Kafka, {{ debit.coeurs_spark }} cœurs Spark. Machine : Core i7-7500U, 12 Go de mémoire.</p>
+<p><strong>Aucune perte, aucun doublon.</strong> Spark puis Kafka sont tués en plein flux par <code>docker kill</code>. Le checkpoint fait rejouer le dernier lot, et l'écriture par clé (<code>ON DUPLICATE KEY UPDATE</code>) rend ce rejeu sans effet. Le producteur idempotent garde les envois en attente pendant l'absence de Kafka.</p>
+{{ pied(3) }}
+</section>
+
+<section class="page">
+<h2 style="margin-top:0">8. Erreurs analysées</h2>
+<p>Sur le test figé, la version 1 manque {{ erreurs.faux_manques_total }} faux et accuse {{ erreurs.vrais_accuses_total }} vrais avis. Trente erreurs de chaque sorte ont été tirées au hasard, lues et classées (<code>docs/erreurs.csv</code>).</p>
+<div class="deux">
+{% for sorte, titre in (("faux manqué", "30 faux avis manqués"), ("vrai accusé", "30 vrais avis accusés à tort")) %}
+<table><tr><th>{{ titre }}</th><th class="d">Nombre</th></tr>
+{% for c in erreurs.categories if c.erreur == sorte %}<tr><td>{{ c.categorie[0]|upper }}{{ c.categorie[1:] }}</td><td class="d">{{ c.nombre }}</td></tr>
+{% endfor %}</table>
+{% endfor %}
+</div>
+<p>Le modèle se trompe surtout sur les textes courts : la longueur médiane est de {{ erreurs.longueur_mediane_manques|n(0) }} caractères pour les faux manqués et de {{ erreurs.longueur_mediane_accuses|n(0) }} pour les vrais accusés, contre {{ erreurs.longueur_mediane_test|n(0) }} dans le test. Beaucoup de faux manqués se contredisent (« un portefeuille qui s'aplatit au niveau des orteils ») : un lecteur le voit, des fréquences de mots non. À l'inverse, des clients pressés écrivent comme un bot. C'est pourquoi un avis entre les deux seuils va à un humain au lieu d'être bloqué.</p>
+
+<h2>9. Aller plus loin</h2>
+<div class="deux">
+<div>
+<h3 style="margin-top:0">Combien de relectures faut-il ?</h3>
+{{ figure_cout }}
+<p class="legende">Figure 3. Part des nouveaux bots détectés selon le nombre d'étiquettes, sur {{ cout_relecture.textes_testes|n(0) }} faux jamais relus.</p>
+</div>
+<div>
+<h3 style="margin-top:0">Et des bots jamais vus ?</h3>
+<table><tr><th>Générateur absent de l'entraînement</th><th class="d">v1</th><th class="d">v2</th><th class="d">v3</th></tr>
+{% for cle, nom in (("glm", "GLM"), ("lfm", "LFM")) %}<tr><td>{{ nom }}</td>{% for x in bots_inconnus.versions[:3] %}<td class="d">{{ x[cle]|pct(0) }}</td>{% endfor %}</tr>
+{% endfor %}</table>
+<p>Aucun de ces deux générateurs n'a servi à entraîner. Apprendre DeepSeek aide pourtant à les repérer : les modèles récents partagent des tics d'écriture. L'aide reste partielle, donc la surveillance reste nécessaire.</p>
+</div>
+</div>
+
+<h2>10. Limites</h2>
+<ul>
+<li><strong>Ce qui est simulé.</strong> Les adresses IP, les comptes et le modérateur. Le modérateur lit la vraie réponse et ne se trompe jamais ; de vrais relecteurs feraient des erreurs. IP et comptes n'entrent pas dans le modèle, qui apprendrait sinon le simulateur.</li>
+<li><strong>Deux générateurs seulement</strong> dans la démonstration, et des avis en anglais.</li>
+<li><strong>La garantie de 5 % est une moyenne</strong> et suppose que les vrais clients gardent leur style. Sur le flux, elle varie d'un tirage à l'autre.</li>
+<li><strong>Pseudonymisation, pas anonymisation.</strong> IP et comptes sont remplacés par un HMAC-SHA256 avant toute écriture en base, mais Kafka garde l'original et la clé permet de le retrouver.</li>
+<li><strong>Une seule machine.</strong> Kafka n'a qu'un nœud : il survit à un arrêt brutal, pas à la perte du disque.</li>
+</ul>
+
+<h2>11. Preuves en ligne</h2>
+<p>Dépôt : <a href="https://github.com/mohamedelmousaouieng/avis-frauduleux">github.com/mohamedelmousaouieng/avis-frauduleux</a><br>
+Run rouge, étiquettes mélangées : <a href="{{ github.rouge }}">{{ github.rouge }}</a><br>
+Run vert, étiquettes rétablies : <a href="{{ github.vert }}">{{ github.vert }}</a><br>
+Runs MLflow des versions 1, 2 et 3 : <code>{{ v[0].run_id[:12] }}</code>, <code>{{ v[1].run_id[:12] }}</code>, <code>{{ v[2].run_id[:12] }}</code></p>
+{{ pied(4) }}
+</section>
+</body></html>

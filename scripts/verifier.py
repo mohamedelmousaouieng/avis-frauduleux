@@ -12,7 +12,7 @@ import urllib.request
 from datetime import UTC, datetime
 
 import bareme
-from commun import RACINE, compose, dedans, lancer, sql, valeur
+from commun import RACINE, compose, dedans, lancer, port, sauver, sql, valeur
 from mesures import offsets_kafka
 
 BRANCHE_ROUGE = "demo-etiquettes-melangees"
@@ -21,11 +21,6 @@ BRANCHE_ROUGE = "demo-etiquettes-melangees"
 def exiger(condition, message):
     if not condition:
         raise AssertionError(message)
-
-
-def port(nom):
-    env = dict(ligne.split("=", 1) for ligne in (RACINE / ".env").read_text().splitlines() if re.match(r"\w+=", ligne))
-    return env[f"PORT_{nom}"]
 
 
 def http(url, corps=None, entetes=None):
@@ -56,14 +51,21 @@ def generateur_empreinte():
     return f"même graine, même SHA-256 : {un[:16]}… deux fois ; mode dérive : {derive[:16]}…"
 
 
+def lisible_par(compte, table):
+    try:
+        return bool(sql(f"SELECT COUNT(*) AS n FROM {table}", compte))
+    except RuntimeError:  # MySQL refuse l'accès
+        return False
+
+
 def generateur_modes():
     parts = {ligne["mode"]: ligne for ligne in sql(
         """SELECT LEFT(review_id, 1) AS mode, ROUND(100 * AVG(faux), 1) AS part, COUNT(*) AS n,
                   GROUP_CONCAT(DISTINCT IF(faux = 1 AND auteur <> 'invalide', auteur, NULL)) AS auteurs
            FROM verite WHERE review_id REGEXP '^[nd]-42-' GROUP BY 1""", "moderateur")}
     exiger(parts.get("n", {}).get("auteurs") == "gpt2" and parts.get("d", {}).get("auteurs") == "deepseek", str(parts))
-    lisible = sql("SELECT COUNT(*) AS n FROM verite")  # le compte de Grafana n'y a pas droit
-    exiger(not lisible, "la table verite est lisible par un autre compte que le modérateur")
+    exiger(not lisible_par("lecteur", "verite"), "le compte de Grafana peut lire la table verite")
+    exiger(lisible_par("lecteur", "predictions"), "le compte de Grafana ne lit plus rien : contrôle sans valeur")
     return (f"normal : {parts['n']['part']} % de faux GPT-2 sur {parts['n']['n']} avis ; dérive : {parts['d']['part']} % "
             f"de faux DeepSeek sur {parts['d']['n']} ; vérité illisible pour les autres comptes")
 
@@ -205,12 +207,16 @@ def runs_github(branche):
                              "--json", "conclusion,url,createdAt,headSha,status"))
 
 
-def ci_rouge_puis_vert():
+def runs_de_demonstration():
     runs = sorted(runs_github(BRANCHE_ROUGE), key=lambda r: r["createdAt"])
     rouge = next((r for r in runs if r["conclusion"] == "failure"), None)
     vert = next((r for r in runs if rouge and r["conclusion"] == "success" and r["createdAt"] > rouge["createdAt"]), None)
     exiger(rouge and vert, f"runs trouvés : {[r['conclusion'] for r in runs]}")
-    return f"run rouge {rouge['url']} ; run vert {vert['url']}"
+    return rouge["url"], vert["url"]
+
+
+def ci_rouge_puis_vert():
+    return "run rouge {} ; run vert {}".format(*runs_de_demonstration())
 
 
 def ci_principale():
@@ -264,4 +270,7 @@ def main():
 
 
 if __name__ == "__main__":
-    main()
+    if "liens" in sys.argv:  # pour le README et le rapport
+        sauver("github", dict(zip(("rouge", "vert"), runs_de_demonstration())))
+    else:
+        main()

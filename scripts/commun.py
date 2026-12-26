@@ -1,6 +1,7 @@
 """Outils des scripts lancés sur l'hôte. Bibliothèque standard seulement : rien à installer."""
 import json
 import os
+import re
 import subprocess
 from datetime import UTC, datetime
 from pathlib import Path
@@ -53,6 +54,12 @@ def attendre_generateur():
     if code != "0":
         raise RuntimeError(f"le générateur a échoué :\n{sortie[-2000:]}")
     return json.loads(sortie.strip().splitlines()[-1])
+
+
+def port(nom):
+    """Port d'un service sur l'hôte, lu dans .env."""
+    env = dict(ligne.split("=", 1) for ligne in (RACINE / ".env").read_text().splitlines() if re.match(r"\w+=", ligne))
+    return env[f"PORT_{nom}"]
 
 
 def sauver(nom, contenu):

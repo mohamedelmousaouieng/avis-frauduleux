@@ -1,6 +1,6 @@
 """Enchaîne la démonstration depuis un dépôt neuf, ou suit la boucle en cours.
 
-Usage : python3 scripts/demo.py tout | suivre
+Usage : python3 scripts/demo.py tout | boucle | suivre
 """
 import subprocess
 import sys
@@ -39,6 +39,12 @@ def tout():
     make("up")
     make("data")
     make("train")
+    boucle()
+    print(f"make demo : réussi en {(time.monotonic() - debut) / 60:.0f} minutes")
+
+
+def boucle():
+    """Trafic normal, dérive, v2, v3, puis les mesures. Suppose que la version 1 est en service."""
     make("normal")
     attendre_generateur()
     make("derive")
@@ -47,8 +53,7 @@ def tout():
     attendre_generateur()
     time.sleep(10)
     print(dedans("airflow", "python", "-m", "scripts.resultats"))
-    print(f"make demo : réussi en {(time.monotonic() - debut) / 60:.0f} minutes")
 
 
 if __name__ == "__main__":
-    {"tout": tout, "suivre": suivre}[sys.argv[1]]()
+    {"tout": tout, "boucle": boucle, "suivre": suivre}[sys.argv[1]]()

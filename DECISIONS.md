@@ -37,3 +37,8 @@ Un choix par ligne : le choix, sa raison, l'écart éventuel avec le cahier des 
 - **Le réentraînement de nuit exige 1 500 étiquettes nouvelles**, sinon il s'arrête proprement.
 - **Détection en direct pondérée** : un avis relu parmi les 10 % au hasard compte pour dix, sinon la détection serait surestimée.
 - **Airflow sur SQLite, en `standalone`, sans connexion** : une seule machine, ports ouverts sur 127.0.0.1 seulement.
+
+## Mesures
+- **Nouveaux bots détectés : mesurés sur les textes sans étiquette au moment de la dernière promotion.** Plus tard, le modérateur relit tous les avis signalés ; ne garder que les textes jamais étiquetés à la fin reviendrait à ne garder que les ratés du modèle.
+- **Le verdict « sous 60 s » se compte jusqu'au premier avis noté par la nouvelle version**, pas jusqu'à la promotion dans MLflow.
+- **Les avis des essais techniques** (délai, débit, pannes) portent des graines à part et ne sont jamais étiquetés.
