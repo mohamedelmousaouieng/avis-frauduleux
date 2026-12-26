@@ -39,7 +39,7 @@ def temoins():
                 ("mots", TfidfVectorizer(**mots)),
                 ("caracteres", TfidfVectorizer(analyzer="char", ngram_range=(2, 4), min_df=5, max_features=400_000,
                                                sublinear_tf=True)),
-            ], n_jobs=2), LogisticRegression(C=10, solver="liblinear", random_state=GRAINE)),
+            ],), LogisticRegression(C=10, solver="liblinear", random_state=GRAINE)),
     }
 
 
