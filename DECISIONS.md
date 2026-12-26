@@ -18,6 +18,9 @@ Un choix par ligne : le choix, sa raison, l'écart éventuel avec le cahier des 
 
 ## Flux
 - **Déclenchement toutes les 2 secondes** au lieu de 5 : la barre du délai p95 est passée à 3 s.
+- **La tâche qui note écrit aussi dans MySQL** (`mapInPandas` seul, au lieu de `mapInPandas` puis `foreachPartition`) : les lignes ne repassent pas par Java, le débit y gagne. L'écriture par clé garde la garantie sans doublon.
+- **`Vectoriseur`, un `TfidfVectorizer` accéléré** : même résultat que scikit-learn, vérifié par un test. Sans lui, la barre de 1 200 avis/s et celle des 60 s étaient hors de portée sur ce processeur.
+- **Le flux des rafales lit 4 000 avis au plus par lot** : après une panne, le scoring rattrape son retard en premier.
 - **Délai mesuré jusqu'au dernier COMMIT du lot**, pas à l'heure du score : c'est la mesure la plus sévère.
 - **`make derive` envoie 10 avis par seconde** au lieu de 20 : à 20, le stock de vrais avis jamais vus serait épuisé avant l'arrivée de v2, et les fausses alertes ne seraient plus mesurables. Le délai, lui, est mesuré à 20.
 - **Les vrais avis du flux sont partagés** : 800 pour le mode normal, le reste pour la dérive, qui en consomme plus.

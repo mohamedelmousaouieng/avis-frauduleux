@@ -1,0 +1,17 @@
+{
+  "mesure_le": "2026-12-26T13:00:42Z",
+  "envoyes": 5000,
+  "valides": 4963,
+  "valides_ecrits": 4963,
+  "invalides_acceptes": 0,
+  "confirmes_par_kafka": 5000,
+  "messages_kafka": 5000,
+  "rejetes": 37,
+  "retrouves": 5000,
+  "perdus": 0,
+  "doublons": 0,
+  "arrets": [
+    "docker kill spark",
+    "docker kill kafka"
+  ]
+}

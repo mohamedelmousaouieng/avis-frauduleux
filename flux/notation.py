@@ -10,10 +10,6 @@ from avis.nettoyage import nettoyer
 from avis.registre import charger
 from avis.vie_privee import masquer, pseudonyme
 
-SCHEMA_SORTIE = """partition_kafka int, offset_kafka long, review_id string, raison string, contenu string,
-    event_time timestamp, scored_at timestamp, compte_pseudo string, ip_pseudo string, product_id string,
-    category string, rating int, texte string, score double, decision string, motifs string"""
-
 
 @lru_cache(maxsize=1)
 def modele_en_memoire(chemin):
@@ -44,20 +40,32 @@ def noteur(chemin, seuil_moderer, seuil_bloquer):
     return noter_paquets
 
 
-COLONNES = ("review_id", "event_time", "scored_at", "compte_pseudo", "ip_pseudo", "product_id", "category", "rating",
-            "texte", "score", "decision", "motifs")
-COLONNES_REJET = ("partition_kafka", "offset_kafka", "review_id", "raison", "contenu")
+COLONNES = ["review_id", "event_time", "scored_at", "compte_pseudo", "ip_pseudo", "product_id", "category", "rating",
+            "texte", "score", "decision", "motifs"]
+COLONNES_REJET = ["partition_kafka", "offset_kafka", "review_id", "raison", "contenu"]
 
 
-def ecrivain(lot, version, compteur):
-    def ecrire_partition(lignes):
-        bons, rejets = [], []
-        for ligne in lignes:
-            if ligne["raison"] is None:
-                bons.append({c: ligne[c] for c in COLONNES} | {"lot": lot, "version_modele": version})
-            else:
-                rejets.append({c: ligne[c] for c in COLONNES_REJET} | {"rejete_le": maintenant()})
-        ecrire("predictions", bons)
-        ecrire("avis_rejetes", rejets)
-        compteur.add(len(bons) + len(rejets))
-    return ecrire_partition
+def service(reglage, lot, version):
+    """Note puis écrit, dans la même tâche. Seul le nombre d'avis repart vers Spark.
+
+    Renvoyer les lignes notées à Spark pour les écrire ensuite les ferait passer deux fois de plus
+    entre Python et Java. L'écriture par clé permet à Spark de rejouer la tâche sans créer de doublon.
+    """
+    def noter_et_ecrire(paquets):
+        for df in noteur(*reglage)(paquets):
+            bon = df["raison"].isna()
+            avis = df.loc[bon, COLONNES].assign(lot=lot, version_modele=version)
+            avis["rating"] = avis["rating"].astype(int)
+            for heure in ("event_time", "scored_at"):
+                avis[heure] = avis[heure].dt.tz_localize(None).dt.to_pydatetime()
+            rejets = df.loc[~bon, COLONNES_REJET].assign(rejete_le=maintenant())
+            ecrire("predictions", lignes(avis))
+            ecrire("avis_rejetes", lignes(rejets))
+            yield pd.DataFrame({"avis": [len(df)]})
+    return noter_et_ecrire
+
+
+def lignes(df):
+    """Dictionnaires en types Python simples, avec None pour les valeurs absentes."""
+    df = df.astype(object)
+    return df.where(df.notna(), None).to_dict("records")

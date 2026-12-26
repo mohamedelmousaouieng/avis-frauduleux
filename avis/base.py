@@ -1,6 +1,6 @@
 """Accès à MySQL. Le compte utilisé limite ce que chaque programme peut lire."""
 import os
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 
 import pymysql
 
@@ -35,4 +35,4 @@ def ecrire(table, lignes, compte="flux", ignorer=False):
 
 
 def maintenant():
-    return datetime.now(timezone.utc).replace(tzinfo=None)
+    return datetime.now(UTC).replace(tzinfo=None)

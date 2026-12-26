@@ -13,7 +13,7 @@ from avis import registre
 from avis.base import ecrire, maintenant
 from avis.config import KAFKA, TOPIC
 from flux import rafales
-from flux.notation import SCHEMA_SORTIE, ecrivain, noteur
+from flux.notation import noteur, service
 
 COEURS = int(os.getenv("COEURS_SPARK", "2"))
 SCHEMA_AVIS = """review_id string, event_time string, account_id string, ip string, product_id string,
@@ -26,16 +26,17 @@ def creer_session():
         SparkSession.builder.master(f"local[{COEURS}]").appName("avis")
         .config("spark.driver.memory", "1g").config("spark.ui.enabled", "false")
         .config("spark.sql.session.timeZone", "UTC").config("spark.sql.shuffle.partitions", 2)
-        # Le flux des rafales passe après le scoring au lieu de lui prendre un cœur entier.
-        .config("spark.scheduler.mode", "FAIR")
-        .config("spark.python.worker.reuse", "true").getOrCreate()
+        # Peu de calcul côté Java : le compilateur rapide suffit et laisse les cœurs à Python.
+        .config("spark.driver.extraJavaOptions", "-XX:TieredStopAtLevel=1 -XX:+UseSerialGC").getOrCreate()
     )
 
 
-def lire_kafka(spark):
+def lire_kafka(spark, avis_par_lot):
     return (
         spark.readStream.format("kafka").option("kafka.bootstrap.servers", KAFKA).option("subscribe", TOPIC)
-        .option("startingOffsets", "earliest").option("maxOffsetsPerTrigger", 20_000).load()
+        .option("startingOffsets", "earliest").option("maxOffsetsPerTrigger", avis_par_lot)
+        # Un gros lot est découpé en petites tâches, pour occuper tous les cœurs jusqu'au bout.
+        .option("maxRecordsPerPartition", 1_700).load()
         .select(F.col("partition").alias("partition_kafka"), F.col("offset").alias("offset_kafka"),
                 F.col("value").cast("string").alias("contenu"))
         .withColumn("a", F.from_json("contenu", SCHEMA_AVIS))
@@ -58,7 +59,7 @@ def valider(evenements):
     return evenements.withColumn("raison", raison).withColumnRenamed("text", "texte")
 
 
-class Service:
+class ModeleEnService:
     """Le modèle en service, vu du pilote."""
 
     def __init__(self):
@@ -78,40 +79,39 @@ class Service:
         return self.version
 
 
-def prechauffer(spark, service):
+def prechauffer(spark, reglage):
     """Charge le modèle dans chaque worker avant d'ouvrir le flux : sinon le premier lot prend 7 secondes."""
     exemple = pd.DataFrame({"raison": [None], "texte": ["Great product, works well."], "contenu": [None],
                             "account_id": ["u"], "ip": ["0"]})
 
     def essai(paquets):
         for _ in paquets:
-            list(noteur(*service_local)(iter([exemple.copy()])))
+            list(noteur(*reglage)(iter([exemple.copy()])))
             time.sleep(2)  # occupe le cœur, pour que chaque worker reçoive sa part
             yield pd.DataFrame({"ok": [1]})
 
-    service_local = service.reglage
     spark.range(COEURS, numPartitions=COEURS).mapInPandas(essai, "ok int").collect()
 
 
 def main():
     demarrage, spark = maintenant(), creer_session()
     spark.sparkContext.setLogLevel("ERROR")
-    service = Service()
-    while service.actualiser() is None:
+    modele = ModeleEnService()
+    while modele.actualiser() is None:
         print("en attente d'un modèle @production (make train)", flush=True)
         time.sleep(5)
-    prechauffer(spark, service)
+    prechauffer(spark, modele.reglage)
 
     def traiter(df, lot):
-        debut, version, compteur = maintenant(), service.actualiser(), spark.sparkContext.accumulator(0)
-        df.mapInPandas(noteur(*service.reglage), SCHEMA_SORTIE).foreachPartition(ecrivain(lot, version, compteur))
-        ecrire("lots", [{"lot": lot, "debut": debut, "fin": maintenant(), "avis": compteur.value,
+        debut, version = maintenant(), modele.actualiser()
+        ecrits = df.mapInPandas(service(modele.reglage, lot, version), "avis int").collect()
+        ecrire("lots", [{"lot": lot, "debut": debut, "fin": maintenant(), "avis": sum(e.avis for e in ecrits),
                          "version_modele": version, "demarrage": demarrage}])
 
-    evenements = lire_kafka(spark)
-    (valider(evenements).writeStream.queryName("scoring").foreachBatch(traiter)
+    (valider(lire_kafka(spark, 20_000)).writeStream.queryName("scoring").foreachBatch(traiter)
      .option("checkpointLocation", "/etat/checkpoints/scoring").trigger(processingTime="2 seconds").start())
-    rafales.demarrer(evenements, "/etat/checkpoints/rafales")
+    # Lots plus petits pour les rafales : après une panne, le scoring rattrape son retard en premier.
+    rafales.demarrer(lire_kafka(spark, 4_000), "/etat/checkpoints/rafales")
     print("flux ouvert", flush=True)
     # Si un flux s'arrête, le processus s'arrête aussi ; Docker le relance depuis le checkpoint.
     spark.streams.awaitAnyTermination()
