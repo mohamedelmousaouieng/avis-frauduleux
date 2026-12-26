@@ -26,6 +26,7 @@ def test_part_et_auteur_des_faux(stock, mode, part, auteur):
     verites = [v for _, v, _ in itertools.islice(suite(mode, 42, stock), 5000)]
     assert abs(sum(v["faux"] for v in verites) / 5000 - part) < 0.04
     assert {v["auteur"] for v in verites if v["faux"]} == {auteur, "invalide"}
+    assert {v["auteur"] for v in verites if not v["faux"]} == {"humain", "invalide"}
 
 
 def test_evenement_sans_la_reponse(stock):

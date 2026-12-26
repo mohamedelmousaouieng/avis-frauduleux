@@ -9,8 +9,7 @@ import sys
 import numpy as np
 import pandas as pd
 
-from avis.config import (ECHANTILLON, GATE_F1_CI, GATE_F1_RECENT, GATE_F1_TEST, GATE_FAUSSES_ALERTES, GRAINE,
-                         NOM_MODELE)
+from avis.config import ECHANTILLON, GATE_F1_CI, GATE_F1_RECENT, GATE_F1_TEST, GATE_FAUSSES_ALERTES, GRAINE, NOM_MODELE
 
 
 def decider(mesures):

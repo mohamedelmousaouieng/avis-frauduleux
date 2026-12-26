@@ -7,8 +7,15 @@ from datetime import timedelta
 import pandas as pd
 
 from avis.base import ecrire, lire, maintenant
-from avis.config import (ETIQUETTES_ALERTE, ETIQUETTES_SUIVANTES, FENETRE, FENETRE_MIN, PAUSE_ALERTES_MIN,
-                         SEUIL_DISTANCE, SEUIL_PART)
+from avis.config import (
+    ETIQUETTES_ALERTE,
+    ETIQUETTES_SUIVANTES,
+    FENETRE,
+    FENETRE_MIN,
+    PAUSE_ALERTES_MIN,
+    SEUIL_DISTANCE,
+    SEUIL_PART,
+)
 
 
 def comparer(actuel, reference):

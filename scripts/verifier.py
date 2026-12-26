@@ -9,7 +9,7 @@ import shutil
 import subprocess
 import sys
 import urllib.request
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 
 import bareme
 from commun import RACINE, compose, dedans, lancer, sql, valeur
@@ -188,8 +188,8 @@ def surveillance_tableau():
 
 def surveillance_requetes():
     panneaux = grafana("/api/dashboards/uid/avis")["dashboard"]["panels"]
-    debut = datetime.fromisoformat(valeur("SELECT MIN(event_time) AS t FROM predictions")).replace(tzinfo=timezone.utc)
-    bornes = {"from": str(int(debut.timestamp() * 1000)), "to": str(int(datetime.now(timezone.utc).timestamp() * 1000))}
+    debut = datetime.fromisoformat(valeur("SELECT MIN(event_time) AS t FROM predictions")).replace(tzinfo=UTC)
+    bornes = {"from": str(int(debut.timestamp() * 1000)), "to": str(int(datetime.now(UTC).timestamp() * 1000))}
     comptes = {}
     for panneau in panneaux:
         for cible in panneau["targets"]:

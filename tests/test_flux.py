@@ -1,6 +1,6 @@
 import pytest
 
-from avis.vie_privee import masquer, pseudonyme
+from avis.vie_privee import masquer, pseudonyme, pseudonyme_sql
 from flux.moderateur import choisir, role
 
 
@@ -8,6 +8,14 @@ def test_pseudonyme_stable_et_sans_l_original():
     assert pseudonyme("192.0.2.17", "cle") == pseudonyme("192.0.2.17", "cle")
     assert pseudonyme("192.0.2.17", "cle") != pseudonyme("192.0.2.17", "autre")
     assert len(pseudonyme("192.0.2.17", "cle")) == 64
+
+
+def test_meme_pseudonyme_en_python_et_en_spark(monkeypatch):
+    pyspark = pytest.importorskip("pyspark.sql")
+    monkeypatch.setenv("CLE_HMAC", "une-cle")
+    spark = pyspark.SparkSession.builder.master("local[1]").config("spark.ui.enabled", "false").getOrCreate()
+    ligne = spark.createDataFrame([("192.0.2.17",)], "ip string").select(pseudonyme_sql("ip")).first()
+    assert ligne[0] == pseudonyme("192.0.2.17")
 
 
 def test_message_rejete_sans_ip_ni_compte():

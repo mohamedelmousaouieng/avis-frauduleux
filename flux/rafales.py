@@ -5,7 +5,7 @@ Second flux de la même session Spark : un second processus coûterait 1 Go de m
 from pyspark.sql import functions as F
 
 from avis.base import ecrire
-from avis.vie_privee import pseudonyme
+from avis.vie_privee import pseudonyme_sql
 
 SEUIL_RAFALE = 10
 
@@ -17,10 +17,9 @@ def ecrire_rafales(df, _lot):
 
 def demarrer(evenements, checkpoint):
     # L'IP est pseudonymisée avant l'agrégation, car Spark écrit l'état des fenêtres sur le disque.
-    pseudo = F.pandas_udf(lambda s: s.map(pseudonyme), "string")
     comptes = (
         evenements.where("event_time IS NOT NULL AND ip IS NOT NULL")
-        .select("event_time", pseudo("ip").alias("ip_pseudo"))
+        .select("event_time", pseudonyme_sql("ip").alias("ip_pseudo"))
         .withWatermark("event_time", "2 minutes")
         .groupBy("ip_pseudo", F.window("event_time", "10 minutes", "2 minutes"))
         .agg(F.count("*").cast("int").alias("nb_avis"))

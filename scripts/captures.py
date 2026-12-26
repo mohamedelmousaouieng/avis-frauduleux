@@ -6,7 +6,7 @@ Usage : python3 scripts/captures.py        les captures de docs/captures/
 import json
 import os
 import sys
-from datetime import datetime, timedelta, timezone
+from datetime import UTC, datetime, timedelta
 
 from commun import RACINE, compose, lancer, valeur
 
@@ -23,7 +23,7 @@ def naviguer(travaux):
 
 def instant(requete):
     texte = valeur(requete)
-    return datetime.fromisoformat(texte).replace(tzinfo=timezone.utc) if texte else None
+    return datetime.fromisoformat(texte).replace(tzinfo=UTC) if texte else None
 
 
 def vues():

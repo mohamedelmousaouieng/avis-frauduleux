@@ -2,7 +2,7 @@
 import json
 import os
 import subprocess
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 from pathlib import Path
 
 RACINE = Path(__file__).resolve().parent.parent
@@ -56,6 +56,6 @@ def attendre_generateur():
 
 
 def sauver(nom, contenu):
-    contenu = {"mesure_le": datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ"), **contenu}
+    contenu = {"mesure_le": datetime.now(UTC).strftime("%Y-%m-%dT%H:%M:%SZ"), **contenu}
     (RESULTATS / f"{nom}.json").write_text(json.dumps(contenu, indent=2, ensure_ascii=False) + "\n")
     print(f"resultats/{nom}.json :", json.dumps(contenu, ensure_ascii=False))

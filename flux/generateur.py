@@ -9,7 +9,7 @@ import itertools
 import json
 import random
 import time
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 
 import pandas as pd
 
@@ -40,6 +40,13 @@ def abimer(evenement, hasard):
     return defaut
 
 
+def tourner(fiches):
+    """À court de textes, recommence avec de nouveaux identifiants : ce sont des « reprises »."""
+    for tour in itertools.count():
+        for fiche in fiches:
+            yield fiche, tour > 0
+
+
 def suite(mode, graine, stock):
     """Suite infinie et déterministe de (événement sans heure, vérité, défaut éventuel)."""
     reglage, hasard = MODES[mode], random.Random(f"{mode}-{graine}")
@@ -49,8 +56,7 @@ def suite(mode, graine, stock):
     for faux, textes in ((0, vrais), (1, stock[stock["auteur"] == reglage["auteur"]])):
         fiches = textes[["texte_id", "texte", "note", "categorie", "auteur"]].to_dict("records")
         hasard.shuffle(fiches)
-        # À court de textes, la pile recommence avec de nouveaux identifiants : ce sont des « reprises ».
-        piles[faux] = ((fiche, tour > 0) for tour in itertools.count() for fiche in fiches)
+        piles[faux] = tourner(fiches)
 
     bots = [f"u_{n:05d}" for n in hasard.sample(range(20_000), reglage["comptes"])]
     ips_bots = [ip_simulee(n) for n in hasard.sample(range(131_072), reglage["ips"])]
@@ -123,7 +129,7 @@ def envoyer(options, stock):
         for evenement, _, defaut in paquet:
             if options.debit:
                 time.sleep(max(0, debut + envoyes / options.debit - time.monotonic()))
-            heure = datetime.now(timezone.utc).isoformat(timespec="milliseconds").replace("+00:00", "Z")
+            heure = datetime.now(UTC).isoformat(timespec="milliseconds").replace("+00:00", "Z")
             accuses.append(producteur.send(TOPIC, key=evenement["account_id"].encode(),
                                            value=encoder(evenement, defaut, heure)))
             envoyes += 1
