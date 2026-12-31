@@ -53,7 +53,7 @@ La liste complète des choix est dans `DECISIONS.md`.
 
 ## Preuve du clone neuf
 
-`make demo` a réussi le 26 décembre 2026 dans un clone de GitHub, volumes Docker effacés, en 26 minutes : v1 promue, modèle saboté refusé, alerte, v2 puis v3 sans intervention. L'image Docker était déjà construite : une machine vierge doit en plus la télécharger et la construire, durée que je n'ai pas mesurée. Ce clone portait sur le commit `cc8722b`. Depuis, `make demo` a gardé les mêmes étapes ; ont changé le calcul des résultats, le rapport et les captures. Les mesures du tableau viennent d'une seconde exécution complète, faite dans le dossier du projet.
+`make demo` a réussi le 26 décembre 2026 dans un clone de GitHub, volumes Docker effacés, en 26 minutes : v1 promue, modèle saboté refusé, alerte, v2 puis v3 sans intervention. L'image Docker était déjà construite : une machine vierge doit en plus la télécharger et la construire, durée que je n'ai pas mesurée. Ce clone portait sur le commit `6cdec8c`. Depuis, `make demo` a gardé les mêmes étapes ; ont changé le calcul des résultats, le rapport et les captures. Les mesures du tableau viennent d'une seconde exécution complète, faite dans le dossier du projet.
 
 ## Ce qui reste à faire de ta main
 

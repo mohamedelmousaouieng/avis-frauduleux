@@ -1,5 +1,7 @@
 # Avis frauduleux
 
+**Auteur : Mohamed Elmousaoui**
+
 [![CI](https://github.com/mohamedelmousaouieng/avis-frauduleux/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/mohamedelmousaouieng/avis-frauduleux/actions/workflows/ci.yml)
 
 **In English.** This project detects fake product reviews in real time and keeps working when the bots change.
