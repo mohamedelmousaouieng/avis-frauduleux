@@ -46,3 +46,8 @@ def test_motifs_lisibles():
     textes = ["the best thing ever made", "the best thing ever sold", "arrived broken sadly", "arrived late sadly"] * 5
     modele = creer_modele(n_jobs=None).fit(textes, [1, 1, 0, 0] * 5)
     assert "best" in motifs(modele, ["the best thing"])[0]
+
+
+def test_echantillon_non_melange():
+    """Né de la pull request de démonstration : des étiquettes mélangées doivent se voir dès les tests."""
+    assert juger_echantillon(pd.read_parquet(ECHANTILLON))["f1"] >= GATE_F1_CI
