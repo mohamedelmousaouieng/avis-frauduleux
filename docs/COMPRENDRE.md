@@ -115,14 +115,23 @@ entiers en bloc. Le résultat est identique à celui de scikit-learn, et `tests/
 
 ## Le déroulé de la démonstration
 
-La veille ou une heure avant : `make rejouer`, puis `docker compose ps`. Ensuite :
+`make soutenance`, et rien d'autre. La commande remet le projet au départ, attend Entrée, ouvre chaque page au bon moment et
+affiche la phrase à dire. Lance-la quelques minutes avant de passer. Temps relevés le 31 décembre 2026 :
 
 | Minute | À l'écran |
 |---|---|
-| 0:00 | Schéma du README, puis `docker compose ps` |
-| 0:45 | `make normal`, puis Grafana : débit, décisions, détection |
-| 1:45 | `make derive` : la détection s'effondre, les fausses alertes ne bougent pas |
-| 3:15 | Airflow : l'alerte, puis le réentraînement |
-| 4:00 | MLflow : run promu et run refusé |
-| 5:00 | Grafana : nouvelle version, la détection remonte |
-| 6:00 | GitHub : run rouge, puis run vert |
+| 0:00 | Schéma d'architecture |
+| 0:26 | Grafana : trafic normal |
+| 1:05 | Grafana : les bots changent, presque plus rien n'est signalé |
+| 2:14 | Grafana : l'alerte |
+| 2:36 | MLflow : run promu et run refusé |
+| 3:24 | GitHub : run rouge, puis run vert |
+| 4:15 | Airflow : le réentraînement |
+| 5:05 | Grafana : version 2 en service, la détection remonte |
+| 6:18 | Limites, puis questions |
+| 9:05 | Terminal : résultat de la version 3 |
+| 12:30 | Terminal : contrôle des 20 points |
+
+La surveillance passe une fois par minute : ces temps peuvent varier d'une minute. Internet ne sert qu'à la page GitHub et aux
+points de la CI. Pour montrer les runs MLflow cités par le rapport : `make preuves`. Si le direct échoue, les images
+`docs/captures/grafana-*.png` racontent la même histoire.

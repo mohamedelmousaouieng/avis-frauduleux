@@ -35,8 +35,12 @@ Il faut Docker avec Compose, `make`, Python 3 et environ 6 Go de mémoire libre.
 
 ```bash
 make demo        # tout, depuis un dépôt neuf : données, modèles, trafic normal, dérive, v2 puis v3
+make soutenance  # la même boucle, commentée, avec les pages qui s'ouvrent au bon moment
 make verifier    # contrôle les 20 points de la grille sur l'état réel
 ```
+
+`make soutenance` se rejoue autant de fois que voulu. Elle repart toujours du même point, la version 1 entraînée d'avance
+et gardée dans `data/depart.tar`. Le trafic, l'alerte et les réentraînements ont vraiment lieu à chaque fois.
 
 | Commande | Effet |
 |---|---|
@@ -49,7 +53,8 @@ make verifier    # contrôle les 20 points de la grille sur l'état réel
 | `make bonus` | Bots jamais vus et coût de la relecture |
 | `make test` | Rejouer la CI en local |
 | `make rapport`, `make captures` | Refaire le PDF et les captures |
-| `make rejouer` | Remettre à zéro avant une démonstration, sans refaire Optuna |
+| `make preuves` | Remettre l'état qui a donné les mesures publiées, avec les runs MLflow cités par le rapport |
+| `make rejouer` | Remettre à zéro, version 1 en service, sans refaire Optuna |
 
 Le fichier `.env` est créé au premier lancement avec des secrets aléatoires. Il n'est jamais versionné.
 
@@ -81,11 +86,11 @@ La version 1 détecte <!--=bots_1-->3,0 %<!--/--> des nouveaux bots, la version 
 ## Intégration continue
 
 À chaque push : style, données (Pandera), tests, import des DAG et quality gate sur 3 000 avis. La
-[pull request de démonstration](https://github.com/mohamedelmousaouieng/avis-frauduleux/pull/1) mélange les
+[pull request de démonstration](https://github.com/mohamedelmousaouieng/avis-frauduleux/pull/2) mélange les
 étiquettes, puis les rétablit :
 
-- run rouge : <!--=rouge-->https://github.com/mohamedelmousaouieng/avis-frauduleux/actions/runs/51966633580<!--/-->
-- run vert : <!--=vert-->https://github.com/mohamedelmousaouieng/avis-frauduleux/actions/runs/51966846465<!--/-->
+- run rouge : <!--=rouge-->https://github.com/mohamedelmousaouieng/avis-frauduleux/actions/runs/53024579345<!--/-->
+- run vert : <!--=vert-->https://github.com/mohamedelmousaouieng/avis-frauduleux/actions/runs/53024600132<!--/-->
 
 ## Limites
 

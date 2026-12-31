@@ -61,5 +61,5 @@ La liste complète des choix est dans `DECISIONS.md`.
    `gh api -X PUT repos/mohamedelmousaouieng/avis-frauduleux/collaborators/IDENTIFIANT_DU_PROF`, ou `gh repo edit --visibility public --accept-visibility-change-consequences`.
 2. **Relire les 60 erreurs** de `docs/erreurs.csv` : elles sont déjà classées. Tu dois pouvoir défendre ces catégories.
 3. **Enregistrer la vidéo de secours** de 3 minutes, prévue par le cahier.
-4. **Répéter avec `docs/COMPRENDRE.md`**, puis lancer `make rejouer` avant la soutenance.
-5. **Laisser ouverte** la pull request n°1 : elle porte le run rouge et le run vert.
+4. **Répéter avec `docs/COMPRENDRE.md`** et `make soutenance`, la commande du jour J.
+5. **Laisser ouverte** la pull request n°2 : elle porte le run rouge et le run vert.

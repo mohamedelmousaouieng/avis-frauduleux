@@ -209,7 +209,7 @@ def runs_github(branche):
 
 def runs_de_demonstration():
     runs = sorted(runs_github(BRANCHE_ROUGE), key=lambda r: r["createdAt"])
-    rouge = next((r for r in runs if r["conclusion"] == "failure"), None)
+    rouge = next((r for r in reversed(runs) if r["conclusion"] == "failure"), None)  # la démonstration la plus récente
     vert = next((r for r in runs if rouge and r["conclusion"] == "success" and r["createdAt"] > rouge["createdAt"]), None)
     exiger(rouge and vert, f"runs trouvés : {[r['conclusion'] for r in runs]}")
     return rouge["url"], vert["url"]

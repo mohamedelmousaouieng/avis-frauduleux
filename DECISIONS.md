@@ -43,3 +43,8 @@ Un choix par ligne : le choix, sa raison, l'écart éventuel avec le cahier des 
 - **Nouveaux bots détectés : mesurés sur les textes sans étiquette au moment de la dernière promotion.** Plus tard, le modérateur relit tous les avis signalés ; ne garder que les textes jamais étiquetés à la fin reviendrait à ne garder que les ratés du modèle.
 - **Le verdict « sous 60 s » se compte jusqu'au premier avis noté par la nouvelle version**, pas jusqu'à la promotion dans MLflow.
 - **Les avis des essais techniques** (délai, débit, pannes) portent des graines à part et ne sont jamais étiquetés.
+
+## Soutenance
+- **`make soutenance` repart d'une copie des volumes (`data/depart.tar`)**, prise quand la version 1 vient d'entrer en service : la préparation n'est faite qu'une fois, et MLflow garde Optuna et la comparaison. Le trafic, l'alerte et les réentraînements, eux, ont vraiment lieu.
+- **L'état qui a donné les mesures publiées est gardé dans `data/preuves.tar`** : le rapport cite ses trois runs MLflow, qu'une remise à zéro effacerait.
+- **Une page s'ouvre quand son événement est en base, pas à heure fixe** : l'écran ne peut pas annoncer une alerte qui n'a pas eu lieu.

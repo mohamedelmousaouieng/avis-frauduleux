@@ -3,7 +3,7 @@ SHELL := /bin/bash
 OUTIL := docker compose run --rm --no-deps -T airflow
 SERVICES := kafka mysql mlflow spark airflow grafana
 
-.PHONY: up down neuf rejouer build data train train-rapide normal derive suivre boucle mesures bonus demo test captures rapport verifier
+.PHONY: up down neuf rejouer build data train train-rapide normal derive suivre boucle mesures bonus demo soutenance preuves test captures rapport verifier
 
 .env:
 	@while IFS= read -r l; do case "$$l" in \
@@ -55,6 +55,12 @@ bonus: .env                     ## Bots jamais vus, coût de la relecture
 
 demo: .env                      ## Toute la démonstration, depuis un dépôt neuf
 	python3 scripts/demo.py tout
+
+soutenance: .env                ## La démonstration en une commande, autant de fois que voulu
+	@python3 scripts/soutenance.py
+
+preuves: .env                   ## Revenir à l'état mesuré, dont le rapport cite les runs
+	@python3 scripts/soutenance.py preuves
 
 rejouer: neuf data              ## Remettre à zéro avant la soutenance, sans refaire Optuna
 	$(MAKE) --no-print-directory train-rapide
